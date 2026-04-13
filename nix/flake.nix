@@ -140,6 +140,9 @@
         thc-hydra = prev.runCommand "stubbed-package" {} ''
           mkdir $out
         '';
+        _1password-cli = prev.runCommand "stubbed-package" {} ''
+          mkdir $out
+        '';
       };
 
       overlay_settings = {
