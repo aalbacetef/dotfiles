@@ -3,7 +3,11 @@
   "options": {
     "initialize_as": "AGENTS.md",
     "disable_metrics": true,
-    "skills_paths": ["~/.agents/skills/"]
+    "skills_paths": ["~/.agents/skills/"],
+    "attribution": {
+      "generated_with": false,
+      "trailer_style": "none"
+    }
   },
   "providers": {
     "ollama": {
