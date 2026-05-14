@@ -1,5 +1,6 @@
 ---
-name: code-organization 
+name: code-organization
+description: Guidelines for project structure and organization, especially for mixed Go and Vue.js projects.
 --- 
 
 # Code Organization 
@@ -15,5 +16,10 @@ In such a case, we want a top-level go.mod, package.json, tsconfig.json, vite.co
 The Go code will all live in top-level packages, while the TS code will live under src/. Specific code for the Go binary will go under ./cmd/<name>/.
 
 TS Code that is not Vue.js-specific can go under src/lib/. In almost every scenario, use `type` instead of `interface` in Typescript.
+
+## Task runners
+
+Always use a Makefile for running tasks. It should have `.ONESHELL:`, but don't set `SHELL :=`.
+Don't spam `.PHONY:` everywhere but rather when needed.
 
 
