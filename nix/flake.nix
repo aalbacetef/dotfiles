@@ -139,6 +139,11 @@
         dotenvx = pinnedDXVersion.legacyPackages.${prev.system}.dotenvx;
       };
 
+      ytDlpBun = final: prev: {
+        yt-dlp = prev.yt-dlp.override {
+          deno = final.bun;
+        };
+      };
 
       noopOverlayARMDarwin = final: prev: {
         mangayomi = prev.runCommand "stubbed-package" {} ''
@@ -180,7 +185,7 @@
 
       pkgsFor = system: import nixpkgs {
         inherit system;
-        overlays = overlay_settings."${system}" or  [ ];
+        overlays = (overlay_settings."${system}" or [ ]) ++ [ ytDlpBun ];
       };
 
       pkgsLinux = pkgsFor "x86_64-linux";
