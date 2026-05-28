@@ -9,6 +9,7 @@
       fd
       fzf
       git
+      git-lfs
       gnumake
       gnuplot
       golangci-lint
