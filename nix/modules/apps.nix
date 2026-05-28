@@ -73,6 +73,10 @@
         anchor
         solana-cli
 
+        ## evm
+        foundry
+        go-ethereum
+
         ## dev tools
         air
         dotenvx 
@@ -88,7 +92,10 @@
         crush 
         ollama
         opencode
+        llama-cpp
         llama-swap
+        koboldcpp
+        sillytavern
     ];
 
     multimediaAndStreaming = with sysPkgs; [
