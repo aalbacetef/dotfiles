@@ -1,93 +1,172 @@
+{
+  sysPkgs,
+  roc,
+}: let
+  rust-toolchain = sysPkgs.rust-bin.stable.latest.default.override {
+    extensions = [
+      "rust-src"
+      "rust-analyzer"
+    ];
+  };
 
-  { sysPkgs, roc }:
-
-  let
-    goimports = sysPkgs: sysPkgs.buildGoModule {
+  goimports = sysPkgs:
+    sysPkgs.buildGoModule {
       pname = "goimports";
-      version = "commit--nov-26-2025"; 
+      version = "commit--nov-26-2025";
 
       src = sysPkgs.fetchFromGitHub {
         owner = "golang";
         repo = "tools";
-        rev = "d32ec344545c517da66ce368d0298ed9655d27ac"; 
-        hash = "sha256-UGT9mUW0xu8Z+w0FgQsuqT5Gc7NP5WrEdVU2gj0BtfA="; 
+        rev = "d32ec344545c517da66ce368d0298ed9655d27ac";
+        hash = "sha256-UGT9mUW0xu8Z+w0FgQsuqT5Gc7NP5WrEdVU2gj0BtfA=";
       };
 
-      subPackages = [ "cmd/goimports" ];
+      subPackages = ["cmd/goimports"];
       vendorHash = "sha256-FVtHrFgxgDBAfU4x4+zANNhGa3pfsh3XgEQaQYdV1Bs=";
     };
 
-    langs = with sysPkgs; [
-        ammonite
-        dhall
-        dotnet-sdk_8
-        elixir
-        fnm
-        fsharp
-        lua
-        luarocks
-        nickel
-        ocaml
-        ocamlformat
-        ocamlPackages.dune_3
-        ocamlPackages.ocaml-lsp
-        ocamlPackages.odoc
-        ocamlPackages.reason
-        ocamlPackages.utop
-        opam
-        purescript
-        racket
-        ruby
-        rustup
-        sbcl
-        sbt
-        scala
-        scalafmt
-        typespec
-        zig_0_15
+  langs = with sysPkgs; [
+    ammonite
+    dhall
+    dotnet-sdk_8
+    elixir
+    fnm
+    fsharp
+    lua
+    luarocks
+    nickel
+    ocaml
+    ocamlformat
+    ocamlPackages.dune_3
+    ocamlPackages.odoc
+    ocamlPackages.reason
+    ocamlPackages.utop
+    opam
+    purescript
+    racket
+    ruby
+    sbcl
+    sbt
+    scala
+    scalafmt
+    typespec
+    zig_0_15
 
-        ## python
-        poetry
-        python313
-        uv
+    ## python
+    python313
+    uv
 
-        roc.packages.${system}.cli
+    roc.packages.${system}.cli
 
-        ## golang 
-        go_1_25
-        (goimports sysPkgs)
+    ## golang
+    go_1_26
+    (goimports sysPkgs)
 
-        ## disabled 
-        # julia 
+    ## disabled
+    # julia
 
-        # configs 
-        cue
-        nickel
+    # configs
+    cue
+    nickel
 
-        ## evm 
-        solc
-        vyper 
-        foundry
-        go-ethereum
-    ];
+    ## evm
+    solc
+    vyper
 
-    language_servers = with sysPkgs; [
-        lua-language-server
-        metals
-        pyright
-        zls
-        nil
+    ## rust and toolchain
+    rust-toolchain
+  ];
 
-        dhall-lsp-server
-        gopls
-        autotools-language-server
-        eslint
-        typescript-language-server
-        yaml-language-server
-        bash-language-server
-        sqls
-        vscode-langservers-extracted
-    ];
+  language_servers = with syspkgs; [
+    astro-language-server
+    autotools-language-server
+    bash-language-server
+    clang-tools # contains clangd
+    cuelsp
+    dhall-lsp-server
+    docker-language-server
+    elixir-ls
+    gopls
+    golangci-lint-langserver
+    superhtml # temp html lang server
+    hyprls
+    kdlfmt
+    lua-language-server
+    marksman
+    nls
+    ocamlpackages.ocaml-lsp
+    oxfmt
+    oxlint
+    pkl-lsp
+    pyright
+    ruff
+    vscode-solidity-server # replace solidity-ls maybe
+    sqls
+    svelte-language-server
+    terraform-ls
+    typescript-language-server
+    vue-language-server
+    yaml-language-server
+    zls
 
-  in
-    langs ++ language_servers
+    metals # scala
+    nil
+    eslint
+    vscode-langservers-extracted # css-lsp, html-lsp, etc.
+  ];
+
+  treesitter-grammars = [
+    (syspkgs.tree-sitter.withplugins (p:
+      map (item: p."tree-sitter-${item}") [
+        "astro"
+        "bash"
+        "c"
+        "css"
+        "csv"
+        "cue"
+        "dhall"
+        "dockerfile"
+        "elixir"
+        "fish"
+        "fsharp"
+        "go"
+        "hcl"
+        "html"
+        "json"
+        "kdl"
+        "latex"
+        "lua"
+        "make"
+        "markdown"
+        "markdown-inline"
+        "meson"
+        "nickel"
+        "nix"
+        "ocaml"
+        "ponylang"
+        "python"
+        "purescript"
+        "rust"
+        "scala"
+        "scss"
+        "solidity"
+        "sshclientconfig"
+        "svelte"
+        "todotxt"
+        "toml"
+        "typescript"
+        "typespec"
+        "vhdl"
+        "vue"
+        "yaml"
+        "zig"
+      ]))
+  ];
+
+  nvim-treesitter-parsers = map (item: syspkgs.vimplugins.nvim-treesitter-parsers."${item}") [
+    "ninja"
+    "roc"
+    "terraform"
+  ];
+in
+  langs ++ language_servers ++ treesitter-grammars
