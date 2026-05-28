@@ -73,6 +73,7 @@
         xwayland
         xwayland-run
         xwayland-satellite
+        batsignal
 
         ## anime 
         seanime 
