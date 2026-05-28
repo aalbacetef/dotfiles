@@ -17,12 +17,15 @@
       url = "git+https://git.outfoxxed.me/quickshell/quickshell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    rust-overlay.url = "github:oxalica/rust-overlay";
+
     pinnedRacketVersion.url = github:NixOS/nixpkgs/05bbf675397d5366259409139039af8077d695ce;
     pinnedSolanaVersion.url = github:NixOS/nixpkgs/84b8c066959156b1a1c408d73669592b3ab10a9c;
     pinnedBWVersion.url = github:NixOS/nixpkgs/0bd7f95e4588643f2c2d403b38d8a2fe44b0fc73;
-    pinnedGnomeExtVersion.url = github:NixOS/nixpkgs/6ef2b63f3929c62a1ec6a960234fe06940ce3b10;
     pinnedDXVersion.url = github:NixOS/nixpkgs/93e8cdce7afc64297cfec447c311470788131cd9;
     pinnedSeanimeVersion.url = github:NixOS/nixpkgs/e4bae1bd10c9c57b2cf517953ab70060a828ee6f;
+    pinnedLutrisVersion.url = github:NixOS/nixpkgs/ebc08544afa77957cc348ba72dc490ec73b87f68;
   };
 
   outputs = { 
@@ -32,9 +35,9 @@
     pinnedRacketVersion, 
     pinnedSolanaVersion, 
     pinnedBWVersion, 
-    pinnedGnomeExtVersion, 
     pinnedDXVersion,
-    pinnedSeanimeVersion,
+    pinnedLutrisVersion,
+    rust-overlay,
   ... }:
     let
       wrapWithNixGL = final: prev: {
@@ -121,18 +124,8 @@
         bitwarden-cli = pinnedBWVersion.legacyPackages.${prev.system}.bitwarden-cli;
       };
 
-      pinnedSeanime = final: prev: {
-        seanime = pinnedSeanimeVersion.legacyPackages.${prev.system}.seanime;
-      };
-
-      pinnedGnomeExt = final: prev: {
-        gnomeExtensions.caffeine = pinnedGnomeExtVersion.legacyPackages.${prev.system}.gnomeExtensions.caffeine;
-        gnomeExtensions.extension-list = pinnedGnomeExtVersion.legacyPackages.${prev.system}.gnomeExtensions.extension-list;
-        gnomeExtensions.just-perfection = pinnedGnomeExtVersion.legacyPackages.${prev.system}.gnomeExtensions.just-perfection;
-        gnomeExtensions.sound-output-device-chooser = pinnedGnomeExtVersion.legacyPackages.${prev.system}.gnomeExtensions.sound-output-device-chooser;
-        gnomeExtensions.todotxt = pinnedGnomeExtVersion.legacyPackages.${prev.system}.gnomeExtensions.todotxt;
-        gnomeExtensions.user-themes = pinnedGnomeExtVersion.legacyPackages.${prev.system}.gnomeExtensions.user-themes;
-        gnomeExtensions.vitals = pinnedGnomeExtVersion.legacyPackages.${prev.system}.gnomeExtensions.vitals;
+      pinnedLutris = final: prev: {
+        lutris = pinnedBWVersion.legacyPackages.${prev.system}.lutris;
       };
 
       pinnedDX = final: prev: {
@@ -161,11 +154,10 @@
       overlay_settings = {
         "x86_64-linux" = [ 
           wrapWithNixGL 
-          pinnedSolana
-          pinnedGnomeExt
-          pinnedDX
-          pinnedSeanime
           wrappedDocker
+          pinnedLutris
+          pinnedSolana
+          ytDlpBun
         ];
 
         "x86_64-darwin" = [
@@ -185,7 +177,10 @@
 
       pkgsFor = system: import nixpkgs {
         inherit system;
-        overlays = (overlay_settings."${system}" or [ ]) ++ [ ytDlpBun ];
+        overlays = (overlay_settings."${system}" or [ ]) ++ [ 
+          rust-overlay.overlays.default
+          ytDlpBun 
+        ];
       };
 
       pkgsLinux = pkgsFor "x86_64-linux";
