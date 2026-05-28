@@ -1,89 +1,88 @@
+{
+  sysPkgs,
+  dms,
+  quickshell,
+}: let
+  linuxPkgs = with sysPkgs; [
+    aardvark-dns
+    apostrophe
+    autotools-language-server
+    blocky
+    checksec
+    chromium
+    gdb
+    ghdl
+    ngspice
+    octaveFull
+    qucs-s
+    remmina
+    shfmt
+    signal-desktop
+    slirp4netns
+    sysstat
 
-  { sysPkgs, dms, quickshell }:
+    popcorntime
+    transmission_4-gtk
+    vagrant
 
-  let 
-    linuxPkgs = with sysPkgs; [
-        aardvark-dns
-        apostrophe
-        autotools-language-server
-        blocky
-        checksec
-        chromium
-        gdb
-        ghdl
-        ngspice
-        octaveFull
-        qucs-s
-        remmina
-        shfmt
-        signal-desktop
-        slirp4netns
-        sysstat
+    virter
+    virt-manager
 
-        popcorntime
-        transmission_4-gtk
-        vagrant
+    ## gnome extensions
+    gnomeExtensions.caffeine
+    gnomeExtensions.extension-list
+    gnomeExtensions.just-perfection
+    gnomeExtensions.sound-output-device-chooser
+    gnomeExtensions.todotxt
+    gnomeExtensions.user-themes
+    gnomeExtensions.vitals
 
-        virter
-        virt-manager
+    ## gaming
+    lutris
+    pcsx2
+    wine
 
-        ## gnome extensions 
-        gnomeExtensions.caffeine
-        gnomeExtensions.extension-list
-        gnomeExtensions.just-perfection
-        gnomeExtensions.sound-output-device-chooser
-        gnomeExtensions.todotxt
-        gnomeExtensions.user-themes
-        gnomeExtensions.vitals
+    ## wm
+    # NOTE: requires the following installed via apt: sway, swaybg
+    # swayidle
+    # swayimg
+    # swaylock
+    # waybar
+    # wofi
+    # mako
+    # nwg-launchers
+    # nwg-look
+    # blueman
+    dracula-icon-theme
+    # ags.packages.${system}.agsFull
 
-        ## gaming 
-        lutris
-        pcsx2
-        wine
+    ## trying out hyprland
+    # hyprland
+    # hyprlauncher
+    # hyprpaper
+    # hypridle
+    # hyprpanel
+    # flameshot
+    # grim
+    # hyprshot
+    # hyprpicker
+    # xdg-desktop-portal
+    # xdg-desktop-portal-hyprland
 
-        ## wm  
-        # NOTE: requires the following installed via apt: sway, swaybg
-        # swayidle
-        # swayimg
-        # swaylock
-        # waybar
-        # wofi
-        # mako 
-        # nwg-launchers
-        # nwg-look
-        # blueman
-        dracula-icon-theme
-        # ags.packages.${system}.agsFull
+    ## niri wm
+    niri
+    xwayland
+    xwayland-run
+    xwayland-satellite
+    batsignal
 
-        ## trying out hyprland
-        # hyprland
-        # hyprlauncher
-        # hyprpaper
-        # hypridle
-        # hyprpanel
-        # flameshot
-        # grim
-        # hyprshot 
-        # hyprpicker
-        # xdg-desktop-portal
-        # xdg-desktop-portal-hyprland
+    ## anime
+    seanime
+  ];
 
-        ## niri wm 
-        niri
-        xwayland
-        xwayland-run
-        xwayland-satellite
-        batsignal
-
-        ## anime 
-        seanime 
-    ];
-
-  
-  otherPkgs  = [
+  otherPkgs = [
     dms.packages.x86_64-linux.dms-shell
     quickshell.packages.x86_64-linux.quickshell
   ];
-
-  in
-    linuxPkgs ++ otherPkgs
+in
+  linuxPkgs ++ otherPkgs
