@@ -182,147 +182,34 @@ local-install() {
   cp "$path_to_file" "$LOCAL_USER_BIN"
 }
 
-#################################
-#
-# Gets a folder ID based on name
-#
-#################################
-bwf() {
-  local name="$1"
-  local found
+dot-help() {
+  echo '
+  HELPERS
 
-  if test -z "$name"; then
-    echo "no name provided"
-    return 1
-  fi
+    GENERAL 
+      dc-doc             get Docker Hub README for image (IMAGE)
+      gh-doc             get Github README for repo (REPO_PATH)
+      nix-develop-init   bootstrap nix develop flake
+      nd-run             run a command in nix develop (COMMAND)
+      nd-enter           enter nix develop flake
 
-  found="$(bw list folders | jq -r ".[]|select(.name == \"$name\").id")"
-
-  if test -z "$found"; then
-    echo "not found"
-    return 1
-  fi
-
-  echo "$found"
+    BITWARDEN 
+      bwf                get folder ID based on name  (NAME)
+      bw-folders         get all folder names
+      bw-add-env         add an attachment to developer environment folder (NAME, FILENAME)
+      bwi                get item based on name  (NAME, FOLDER)
+      bw-mk-note         make a note (NAME, FOLDER)
+      bw-list-folder     list all items in a folder (FOLDER)
+  '
 }
 
-###################################
-#
-# Returns the names of bw folders
-#
-###################################
-bw-folders() {
-  bw list folders | jq -r '.[].name'
-}
+crushy() {
+  set -ueo pipefail
 
-########################################################
-#
-# Add an attachment in the developer environment folder
-#
-########################################################
-bw-add-env() {
-  local name="$1"
-  local filename="$2"
+  readonly HASH=$(pwd | sha1sum | cut -d' ' -f1)
+  readonly STATE_PATH="${HOME}/.local/share/crush/projects/${HASH}"
 
-  if test -z "$name"; then
-    echo "name is empty. Usage: bw-mk-env NAME FILENAME"
-    return 1
-  fi
-
-  if test -z "$filename"; then
-    echo "filename is empty. Usage: bw-mk-env NAME FILENAME"
-    return 1
-  fi
-
-  local folderid
-  folderid="$(bw list folders | jq -r '.[]|select(.name == "developer environment").id')"
-
-  local itemid
-  itemid=$(bwi "$name" "developer environment")
-
-  if test -z "$itemid"; then
-    itemid=$(bw-mk-note "$name" "developer environment")
-  fi
-
-  if ! test -z "$(bw get attachment "$filename" --itemid="$itemid" --raw)"; then
-    echo "attachment already exists"
-    return 1
-  fi
-
-  bw create attachment --file "$filename" --itemid "$itemid" | jq
-}
-
-########################################################
-#
-# Get an item matching NAME in the folder FOLDER
-#
-########################################################
-bwi() {
-  local name="$1"
-  local folder="$2"
-
-  if test -z "$name"; then
-    echo "bwi NAME FOLDER:"
-    echo "  find all items with name NAME in FOLDER"
-    echo "error: NAME is empty"
-    return 1
-  fi
-
-  if test -z "$folder"; then
-    echo "bwi: find all items with name matching: NAME"
-    echo "folder is empty"
-    return 1
-  fi
-
-  local folderid
-  local itemid
-
-  folderid="$(bwf "$folder")"
-  if test -z "$folderid"; then
-    return 1
-  fi
-
-  itemid="$(bw list items --folderid="$folderid" | jq -r ".[]|select(.name == \"$name\").id")"
-
-  if test -z "$itemid"; then
-    return 1
-  fi
-
-  echo "$itemid"
-}
-
-bw-mk-note() {
-  local name="$1"
-  local folder="$2"
-
-  if test -z "$name"; then
-    echo "name is empty. Usage: bw-mk-note NAME FOLDER"
-    return 1
-  fi
-
-  if test -z "$folder"; then
-    echo "folder is empty. Usage: bw-mk-note NAME FOLDER"
-    return 1
-  fi
-
-  local folderid
-
-  folderid="$(bwf "$folder")"
-  if test -z "$folderid"; then
-    echo "folder doesn't exist"
-    return 1
-  fi
-
-  itemid=$(bw get template item |
-    jq '.login.urls = [] | .type = 2' |
-    jq '.secureNote.type = 0' |
-    jq ".name = \"$name\"" |
-    jq ".folderId = \"$folderid\"" |
-    bw encode |
-    bw create item |
-    jq -r '.id')
-
-  echo "$itemid"
+  crush -D "${STATE_PATH}" "${@}"
 }
 
 ############################
@@ -432,20 +319,6 @@ log() {
   echo "done"
 }
 
-nix-develop-init() {
-  local path_to="${1:-./flake.nix}"
-  local dotfiles_dir="$(dirname "$current_dir")"
-  echo "path_to: $path_to"
-  "$dotfiles_dir/templates/nix-develop.sh" "$path_to"
-}
-
-g-ask() {
-  ({
-    mkd ~/.gemini-chat
-    gemini
-  })
-}
-
 dc-doc() {
   local name="$1"
 
@@ -474,31 +347,9 @@ gh-doc() {
   glow -s dark -p github.com/$repo_path
 }
 
-dot-help() {
-  echo '
-  HELPERS
-
-    GENERAL 
-      dc-doc             get Docker Hub README for image (IMAGE)
-      gh-doc             get Github README for repo (REPO_PATH)
-      nix-develop-init   bootstrap nix develop flake
-      nd-run             run a command in nix develop (COMMAND)
-      nd-enter           enter nix develop flake
-
-    BITWARDEN 
-      bwf                get folder ID based on name  (NAME)
-      bw-folders         get all folder names
-      bw-add-env         add an attachment to developer environment folder (NAME, FILENAME)
-      bwi                get item based on name  (NAME, FOLDER)
-      bw-mk-note         make a note (NAME, FOLDER)
-  '
-}
-
-crushy() {
-  set -ueo pipefail
-
-  readonly HASH=$(pwd | sha1sum | cut -d' ' -f1)
-  readonly STATE_PATH="${HOME}/.local/share/crush/projects/${HASH}"
-
-  crush -D "${STATE_PATH}" "${@}"
+nix-develop-init() {
+  local path_to="${1:-./flake.nix}"
+  local dotfiles_dir="$(dirname "$current_dir")"
+  echo "path_to: $path_to"
+  "$dotfiles_dir/templates/nix-develop.sh" "$path_to"
 }
