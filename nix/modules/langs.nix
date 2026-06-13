@@ -77,7 +77,7 @@
     rust-toolchain
   ];
 
-  language_servers = with syspkgs; [
+  language_servers = with sysPkgs; [
     astro-language-server
     autotools-language-server
     bash-language-server
@@ -94,7 +94,7 @@
     lua-language-server
     marksman
     nls
-    ocamlpackages.ocaml-lsp
+    ocamlPackages.ocaml-lsp
     oxfmt
     oxlint
     pkl-lsp
@@ -116,7 +116,7 @@
   ];
 
   treesitter-grammars = [
-    (syspkgs.tree-sitter.withplugins (p:
+    (sysPkgs.tree-sitter.withPlugins (p:
       map (item: p."tree-sitter-${item}") [
         "astro"
         "bash"
@@ -163,7 +163,7 @@
       ]))
   ];
 
-  nvim-treesitter-parsers = map (item: syspkgs.vimplugins.nvim-treesitter-parsers."${item}") [
+  nvim-treesitter-parsers = map (item: sysPkgs.vimPlugins.nvim-treesitter-parsers."${item}") [
     "ninja"
     "roc"
     "terraform"
