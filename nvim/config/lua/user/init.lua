@@ -6,6 +6,12 @@ vim.filetype.add({
   }
 })
 
+-- Add Nix profile to runtimepath so Neovim finds the 'parser/' directory we created
+local nix_profile_path = vim.fn.expand("$HOME/.nix-profile")
+if vim.fn.isdirectory(nix_profile_path) == 1 then
+  vim.opt.runtimepath:append(nix_profile_path)
+end
+
 -- add vyper-lsp plugin 
 vim.api.nvim_create_autocmd({ "BufEnter" }, {
   pattern = { "*.vy" },
