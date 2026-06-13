@@ -43,11 +43,10 @@
     http-server
     httpie
     jq
-    kitty
+    lynx
     macchina
     minio-client
     moor # pager, replaces less
-    ngrok
     tmux
     tree-sitter
     yq
@@ -81,11 +80,11 @@
     sqlc
     web-ext
     wrk
+    ngrok
+
   ];
 
   ai = with sysPkgs; [
-    aider-chat
-    gemini-cli
     crush
     ollama
     opencode
@@ -93,6 +92,7 @@
     llama-swap
     koboldcpp
     sillytavern
+    cherry-studio
   ];
 
   multimediaAndStreaming = with sysPkgs; [
