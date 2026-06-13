@@ -65,15 +65,31 @@ if platform::is_darwin; then
   fi
 fi
 
-if platform::is_linux; then
-  source "$DOTFILES/bash/extension.linux.sh"
+## fzf completion
+####
+eval "$(fzf --bash)" 2>/dev/null || true
+
+# Auto-fetch the tiny fzf tab-completion helper (only once)
+if [[ ! -f ~/.fzf-bash-completion.sh ]]; then
+    curl -sL https://raw.githubusercontent.com/lincheney/fzf-tab-completion/master/bash/fzf-bash-completion.sh \
+        -o ~/.fzf-bash-completion.sh
 fi
+
+# Load the helper
+source ~/.fzf-bash-completion.sh 2>/dev/null || true
+
+export FZF_COMPLETION_OPTS="--bind 'tab:down,shift-tab:up' --cycle"
+bind -x '"\t": fzf_bash_completion' 2>/dev/null || true
+##
+## - end fzf -
+##
 
 # load additional programs
 source_if_exists "$NVM_DIR/nvm.sh"
 source_if_exists "$NVM_DIR/bash_completion"
 source_if_exists "/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
 
+# load FNM env vars.
 test -z "$FNM_DIR" && {
   eval "$(fnm env)"
 }
