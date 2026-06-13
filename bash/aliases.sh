@@ -5,6 +5,7 @@
 # NOTE: this one might shadow ghostscript
 alias gs='git status'
 alias glast='git log -n 1 -p -v'
+alias gd='git diff'
 
 ## general
 alias sizeof='du -h -d 0'
