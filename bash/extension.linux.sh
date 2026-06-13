@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 steam() {
-  flatpak run com.valvesoftware.Steam
+  flatpak run com.valvesoftware.Steam -system-composer
 }
 
 telegram() {
