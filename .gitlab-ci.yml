@@ -1,0 +1,15 @@
+stages:
+  - test
+
+lint:
+  stage: test
+  image: koalaman/shellcheck-alpine:stable
+  script:
+    - find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 shellcheck
+
+test:
+  stage: test
+  image: quay.io/podman/stable
+  script:
+    - cd nix
+    - make ci-run
