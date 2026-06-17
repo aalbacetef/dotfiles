@@ -23,8 +23,9 @@
 
     popcorntime
     transmission_4-gtk
-    vagrant
 
+    ## vm management
+    vagrant
     virter
     virt-manager
 
@@ -43,31 +44,7 @@
     wine
 
     ## wm
-    # NOTE: requires the following installed via apt: sway, swaybg
-    # swayidle
-    # swayimg
-    # swaylock
-    # waybar
-    # wofi
-    # mako
-    # nwg-launchers
-    # nwg-look
-    # blueman
     dracula-icon-theme
-    # ags.packages.${system}.agsFull
-
-    ## trying out hyprland
-    # hyprland
-    # hyprlauncher
-    # hyprpaper
-    # hypridle
-    # hyprpanel
-    # flameshot
-    # grim
-    # hyprshot
-    # hyprpicker
-    # xdg-desktop-portal
-    # xdg-desktop-portal-hyprland
 
     ## niri wm
     niri

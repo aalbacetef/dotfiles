@@ -3,12 +3,8 @@
 
   inputs = {
     nixpkgs.url = github:NixOS/nixpkgs/nixpkgs-unstable;
-    roc.url = github:roc-lang/roc;
+    # roc.url = github:roc-lang/roc;
     nixgl.url = github:guibou/nixGL;
-    ags = {
-      url = github:aylur/ags;
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     dms = {
       url = "github:AvengeMedia/DankMaterialShell/stable";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -24,13 +20,12 @@
     pinnedSolanaVersion.url = github:NixOS/nixpkgs/84b8c066959156b1a1c408d73669592b3ab10a9c;
     pinnedBWVersion.url = github:NixOS/nixpkgs/0bd7f95e4588643f2c2d403b38d8a2fe44b0fc73;
     pinnedDXVersion.url = github:NixOS/nixpkgs/93e8cdce7afc64297cfec447c311470788131cd9;
-    pinnedSeanimeVersion.url = github:NixOS/nixpkgs/e4bae1bd10c9c57b2cf517953ab70060a828ee6f;
     pinnedLutrisVersion.url = github:NixOS/nixpkgs/ebc08544afa77957cc348ba72dc490ec73b87f68;
   };
 
   outputs = { 
     self, 
-    nixpkgs, roc, nixgl, ags, 
+    nixpkgs, nixgl, 
     dms, quickshell,
     pinnedRacketVersion, 
     pinnedSolanaVersion, 
@@ -67,20 +62,6 @@
               $out/bin/obsidian \
               --argv0 obsidian \
               --add-flags $out/bin/obsidian-unwrapped
-          '';
-        });
-
-        ## hyprland package has a bunch of binaries but we only want to wrap the main one.
-        hyprland = prev.hyprland.overrideAttrs (old: {
-          postInstall = (old.postInstall or "") + ''
-            # Wrap only the main binary (lowercase hyprland) with nixGL
-            mv $out/bin/hyprland $out/bin/hyprland-unwrapped
-            makeWrapper ${nixgl.packages.${final.system}.nixGLDefault}/bin/nixGL \
-              $out/bin/hyprland \
-              --argv0 hyprland \
-              --add-flags $out/bin/hyprland-unwrapped
-
-            # All the other binaries (hyprctl, hyprpm, hyprpaper, etc.) stay untouched
           '';
         });
 
@@ -138,6 +119,7 @@
         };
       };
 
+      ## they were breaking the build on the arm mac and I don't use them there.
       noopOverlayARMDarwin = final: prev: {
         mangayomi = prev.runCommand "stubbed-package" {} ''
           mkdir $out
@@ -200,7 +182,7 @@
       langs =  sysPkgs: (
         import ./modules/langs.nix {
           inherit sysPkgs;
-          inherit roc;
+          # inherit roc;
         });
 
       apps = sysPkgs: (
@@ -239,7 +221,7 @@
       packages.x86_64-darwin.default =
         let
           pkgs = pkgsDarwinX86;
-          rocPkgs = roc.packages.x86_64-darwin;
+          # rocPkgs = roc.packages.x86_64-darwin;
         in
         pkgs.buildEnv {
           name = "user-darwin-packages";
@@ -250,7 +232,7 @@
       packages.aarch64-darwin.default =
         let
           pkgs = pkgsDarwinArm;
-          rocPkgs = roc.packages.aarch64-darwin;
+          # rocPkgs = roc.packages.aarch64-darwin;
         in
         pkgs.buildEnv {
           name = "user-darwin-packages-arm";

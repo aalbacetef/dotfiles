@@ -1,6 +1,6 @@
 {
   sysPkgs,
-  roc,
+  # roc,
 }: let
   rust-toolchain = sysPkgs.rust-bin.stable.latest.default.override {
     extensions = [
@@ -56,7 +56,7 @@
     python313
     uv
 
-    roc.packages.${system}.cli
+    # roc.packages.${system}.cli
 
     ## golang
     go_1_26
