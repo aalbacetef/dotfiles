@@ -48,5 +48,6 @@
     "paths": [
       "~/.agents/skills"
     ]
-  }
+  },
+  "lsp": true
 }
