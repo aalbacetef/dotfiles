@@ -65,6 +65,10 @@ if platform::is_darwin; then
   fi
 fi
 
+if platform::is_linux; then 
+  source_if_exists "$DOTFILES/bash/extension.linux.sh"
+fi
+
 ## fzf completion
 ####
 eval "$(fzf --bash)" 2>/dev/null || true
