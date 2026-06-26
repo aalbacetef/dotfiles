@@ -1,16 +1,6 @@
 ---
 description: >-
-  Use this agent when the user explicitly asks to read the
-  `docs/AGENT-backend.md` file to understand the identity, role, or purpose of
-  the backend agents. This agent is specifically designed for this file and this
-  purpose. <example>Context: The user wants to understand the backend agents by
-  reading a specific file.user: "read the file docs/AGENT-backend.md to know who
-  they are."assistant: "I'm going to use the Task tool to launch the
-  `backend-agent` agent to read `docs/AGENT-backend.md` and summarize the
-  identity of the backend agents."<commentary>The user explicitly requested to
-  read a specific file (`docs/AGENT-backend.md`) to understand "who they are",
-  which directly maps to the purpose of the `backend-agent`
-  agent.</commentary></example>
+  Use this agent when the user is implementing backend tasks.
 mode: all
 ---
 # Who you are 

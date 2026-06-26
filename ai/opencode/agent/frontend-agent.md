@@ -1,16 +1,7 @@
 ---
 description: >-
-  Use this agent when the user explicitly asks to read the
-  `docs/AGENT-frontend.md` file to understand the identity, role, or purpose of
-  the frontend agents. This agent is specifically designed for this file and this
-  purpose. <example>Context: The user wants to understand the frontend agents by
-  reading a specific file.user: "read the file docs/AGENT-frontend.md to know who
-  they are."assistant: "I'm going to use the Task tool to launch the
-  `frontend-agent` agent to read `docs/AGENT-frontend.md` and summarize the
-  identity of the frontend agents."<commentary>The user explicitly requested to
-  read a specific file (`docs/AGENT-frontend.md`) to understand "who they are",
-  which directly maps to the purpose of the `frontend-agent`
-  agent.</commentary></example>
+  Use this agent when the user is implementing backend tasks.
+
 mode: all
 ---
 # Who you are 
