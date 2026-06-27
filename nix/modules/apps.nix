@@ -47,6 +47,7 @@
     macchina
     minio-client
     moor # pager, replaces less
+    nushell
     tmux
     tree-sitter
     yq
