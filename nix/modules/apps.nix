@@ -48,6 +48,7 @@
     minio-client
     moor # pager, replaces less
     nushell
+    rclone
     tmux
     tree-sitter
     yq
@@ -82,7 +83,6 @@
     web-ext
     wrk
     ngrok
-
   ];
 
   ai = with sysPkgs; [
@@ -93,7 +93,6 @@
     llama-swap
     koboldcpp
     sillytavern
-    cherry-studio
   ];
 
   multimediaAndStreaming = with sysPkgs; [

@@ -105,7 +105,11 @@
     svelte-language-server
     terraform-ls
     typescript-language-server
-    vue-language-server
+    # NOTE: disabled — vue-language-server is pinned upstream to the insecure
+    # pnpm_10_34_0 (CVE-2026-55487 et al.); the secure pnpm_10 (10.34.4) triggers
+    # ERR_PNPM_MISSING_TARBALL_INTEGRITY at install time. Re-enable once upstream
+    # migrates it to a secure pnpm or fixes the lockfile integrity issue.
+    # vue-language-server
     yaml-language-server
     zls
 

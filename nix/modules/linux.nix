@@ -55,6 +55,9 @@
 
     ## anime
     seanime
+
+    ## eid 
+    web-eid-app
   ];
 
   otherPkgs = [
