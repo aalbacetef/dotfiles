@@ -1,33 +1,65 @@
 metadata:
-  date-generated: '2025-11-21--05:20:20'
-  app-count: 7
+  date-generated: '2026-07-16--21:44:05'
+  app-count: 15
 
 apps:
   - name: 'Discord'
     id: com.discordapp.Discord
-    version: 0.0.113
+    version: 1.0.143
 
   - name: 'Flatseal'
     id: com.github.tchx84.Flatseal
-    version: 2.4.0
+    version: 2.4.1
+
+  - name: 'Easy Effects'
+    id: com.github.wwmm.easyeffects
+    version: 8.2.4
+
+  - name: 'OBS Studio'
+    id: com.obsproject.Studio
+    version: 32.1.2
 
   - name: 'Spotify'
     id: com.spotify.Client
-    version: 1.2.63.394.g126b0d89
+    version: 1.2.92.147.g5b8f9367
 
   - name: 'Todoist'
     id: com.todoist.Todoist
-    version: 9.20.0
+    version: 9.28.0
+
+  - name: 'Proton-GE (community build)'
+    id: com.valvesoftware.Steam.CompatibilityTool.Proton-GE
+    version: 10.34
 
   - name: 'Steam'
     id: com.valvesoftware.Steam
-    version: 1.0.0.84
+    version: 1.0.0.85
 
-  - name: 'Koodo Reader'
-    id: io.github.troyeguo.koodo-reader
-    version: 1.7.4
+  - name: 'Calf'
+    id: org.freedesktop.LinuxAudio.Plugins.Calf
+    version: 0.90.9
+
+  - name: 'LSP'
+    id: org.freedesktop.LinuxAudio.Plugins.LSP
+    version: 1.2.33
+
+  - name: 'MDA'
+    id: org.freedesktop.LinuxAudio.Plugins.MDA
+    version: 1.2.12
+
+  - name: 'x42Plugins'
+    id: org.freedesktop.LinuxAudio.Plugins.x42Plugins
+    version: 2026.04.20
+
+  - name: 'ZamPlugins'
+    id: org.freedesktop.LinuxAudio.Plugins.ZamPlugins
+    version: 4.5
+
+  - name: 'Thunderbird'
+    id: org.mozilla.thunderbird
+    version: 152.0.1
 
   - name: 'Telegram'
     id: org.telegram.desktop
-    version: 6.2.4
+    version: 6.9.3
 
