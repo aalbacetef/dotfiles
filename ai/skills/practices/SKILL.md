@@ -16,6 +16,9 @@ Related skills:
   - Golang: when on projects involving `golang`, use the `golang-practices` skill.
   - Vue: when on projects involving `Vue`, use the `vue-practices` skill.
   - Typescript: when on projects involving `TypeScript`, use the `typescript-practices` skill.
+  - Personal cloud infrastructure: when working on the `infrastructure-2.0` repo or any app repo that consumes it (secrets, params, the `bitwarden-secrets` Terraform provider, the consumer pattern), load the `infrastructure` skill.
+  - Self-improving knowledge: ALWAYS load the `self-improving` skill after fixing a bug, implementing a non-trivial feature, debugging an issue, or discovering a non-obvious solution. Captures lessons so they are never re-learned.
+  - Output formatting: load the `i-have-adhd` skill ALWAYS.
 
 ## Code Style 
 
@@ -30,9 +33,13 @@ ALWAYS use `k` for indexing, otherwise `j`, `l`, `m`, `n`. However, when using m
 ALWAYS use bun instead of node/npm.
 ALWAYS use bunx instead of npx.
 
+ALWAYS use `uv` to run Python one-liners or scripts that need third-party dependencies. Prefer `uv run --with <pkg> python3 ...` (or `uv run --with <pkg1> --with <pkg2> ...` for multiple) so deps are resolved into an ephemeral env without polluting the system. Examples: `uv run --with pyyaml python3 -c "..."`, `uv run --with requests python3 script.py`. Reserve a venv (`uv venv && source .venv/bin/activate`) only for ongoing project work where the deps live in a committed `pyproject.toml` / `uv.lock`.
+
 ALWAYS use `vue` and not `react`.
 
-ALWAYS use a Makefile for running tasks. The Makefile should have a `.ONESHELL:` declaration at the top. It should not have a `SHELL := ` line unless the user specifies it.
+ALWAYS use a Makefile for running tasks. The Makefile should have a `.ONESHELL:` declaration at the top and `SHELL := /usr/bin/bash` so the shell is unambiguous regardless of the caller's interactive shell.
+
+ALWAYS use `/usr/bin/bash` for running commands and scripts. Use the absolute path so behavior is consistent across machines (macOS `/bin/bash` is bash 3.2, Linux distros and CI may differ). When invoking scripts directly, prefer `/usr/bin/bash script.sh` over relying on a shebang, and prefer `#!/usr/bin/bash` over `#!/usr/bin/env bash` in scripts you control.
 
 ALWAYS prefer kebab-case over camel-case when doing json, yaml or html.
 
@@ -45,6 +52,14 @@ ALWAYS load the 'code-organization' skill.
 For Go ALWAYS load the skill: 'golang-practices'
 For Typescript ALWAYS load the skill: 'typescript-practices'
 For Vue ALWAYS load the skill: 'vue-practices'
+For personal cloud infrastructure (the `infrastructure-2.0` repo, or any app repo that consumes it) load the skill: 'infrastructure'
+
+## Knowledge Base 
+
+There is a knowledge base managed by the researcher agent in the directory referenced by the environment variable: `RESEARCHER_KNOWLEDGE_DIR`. 
+
+You may access this directory in a READ ONLY mode. You may never write to it.
+The file at `$RESEARCHER_KNOWLEDGE_DIR/index.md` contains an index of the knowledge base. Use this to figure out what information you can access from there.
 
 ## LLM practices
 
