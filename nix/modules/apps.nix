@@ -34,6 +34,7 @@
     alacritty
     asciidoctor
     bitwarden-cli
+    bws
     btop
     bun
     devenv
@@ -83,6 +84,9 @@
     web-ext
     wrk
     ngrok
+
+    # k8s 
+    kubernetes-helm
   ];
 
   ai = with sysPkgs; [

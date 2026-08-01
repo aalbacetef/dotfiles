@@ -113,6 +113,15 @@
         dotenvx = pinnedDXVersion.legacyPackages.${prev.system}.dotenvx;
       };
 
+      ## Shadow the explicitly-pinned, CVE-flagged pnpm_10_34_0 (10.34.0) with the
+      ## secure `pnpm_10` alias (10.34.4, same minor series, no known
+      ## vulnerabilities). Some derivations (e.g. vue-language-server) hard-code
+      ## the insecure variant by attribute name rather than using the `pnpm_10`
+      ## alias, so we re-point it here. See pnpm/default.nix in nixpkgs.
+      securePnpmShadow = final: prev: {
+        pnpm_10_34_0 = prev.pnpm_10;
+      };
+
       ytDlpBun = final: prev: {
         yt-dlp = prev.yt-dlp.override {
           deno = final.bun;
@@ -159,9 +168,10 @@
 
       pkgsFor = system: import nixpkgs {
         inherit system;
-        overlays = (overlay_settings."${system}" or [ ]) ++ [ 
+        overlays = (overlay_settings."${system}" or [ ]) ++ [
+          securePnpmShadow
           rust-overlay.overlays.default
-          ytDlpBun 
+          ytDlpBun
         ];
       };
 
@@ -215,7 +225,7 @@
         in
         pkgs.buildEnv {
           name = "user-linux-packages";
-          paths = linuxPkgs pkgsLinux ++ commonPackages pkgsLinux;
+          paths = linuxPkgs pkgsLinux ++ commonPackages pkgsLinux ++ workPkgs pkgsLinux;
         };
 
       packages.x86_64-darwin.default =
