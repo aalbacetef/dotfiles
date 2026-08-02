@@ -203,14 +203,14 @@ dot-help() {
   '
 }
 
-crushy() {
+crushy() (
   set -ueo pipefail
 
   readonly HASH=$(pwd | sha1sum | cut -d' ' -f1)
   readonly STATE_PATH="${HOME}/.local/share/crush/projects/${HASH}"
 
   crush -D "${STATE_PATH}" "${@}"
-}
+)
 
 ############################
 #
@@ -352,4 +352,128 @@ nix-develop-init() {
   local dotfiles_dir="$(dirname "$current_dir")"
   echo "path_to: $path_to"
   "$dotfiles_dir/templates/nix-develop.sh" "$path_to"
+}
+
+add-param() {
+    local project_id
+    local name="$1"
+    local value="$2"
+    local base_param_path="/shared/params"
+
+    if test -z "$name" ; then
+        printf "[add-param] name must be given"
+        printf "[add-param] add-param NAME VALUE"
+        return 1
+    fi
+
+    if test -z "$value" ; then
+        printf "[add-param] value must be given"
+        printf "[add-param] add-param NAME VALUE"
+        return 1
+    fi
+
+    project_id="$(bws project list | jq -r '.[0].id')"
+
+    printf "[add-param] created path '%s'" "$base_param_path/$name"
+
+    bws secret create \
+        "$base_param_path/$name" \
+        "$value" \
+        "$project_id"
+}
+
+list-params() {
+    local project_id
+
+    project_id="$(bws project list | jq -r '.[0].id')"
+
+    bws secret list "$project_id" \
+        | jq '.[].key' -r \
+        | grep -E '^/shared/params'
+}
+
+get-param() {
+    local project_id
+    local name="$1"
+
+    if test -z "$name" ; then
+        printf "[get-param] name must be given"
+        printf "[get-param] get-param NAME"
+        return 1
+    fi
+
+    project_id="$(bws project list | jq -r '.[0].id')"
+
+    local prefix="/shared/params"
+    if [[ "$name" != "$prefix*" ]] ; then
+        name="$prefix/$name"
+    fi
+
+    bws secret list "$project_id" \
+        | jq '.[] | select(
+            .key == "'"$name"'"
+        )'
+}
+
+list-secrets() {
+    local project_id
+    project_id="$(bws project list | jq -r '.[0].id')"
+
+    bws secret list "$project_id" \
+        | jq '.[].key' -r \
+        | sort
+}
+
+get-secret() {
+    local project_id
+    local name="$1"
+
+    project_id="$(bws project list | jq -r '.[]|select(.name == "infrastructure").id')"
+
+    if test -z "$name" ; then
+        printf "[get-secret] name must be given"
+        printf "[get-secret] get-secret NAME"
+        return 1
+    fi
+
+    local secret_id
+    secret_id="$(bws secret list "$project_id" | jq -r '
+        .[] | select(
+            .key == "'"$name"'"
+        ).id
+    ')"
+
+    if test -z "$secret_id" ; then
+        printf "[get-secret] no matching secret found"
+        return 1
+    fi
+
+    bws secret get "$secret_id"
+}
+
+add-secret() {
+    local project_id
+    local name="$1"
+    local secret="$2"
+
+    project_id="$(bws project list | jq -r '
+        .[]|select(.name == "infrastructure").id
+    ')"
+
+    if test -z "$name" ; then
+        printf "[add-secret] name must be given"
+        printf "[add-secret] add-secret NAME SECRET"
+        return 1
+    fi
+
+    if test -z "$secret" ; then
+        printf "[add-secret] secret must be given"
+        printf "[add-secret] add-secret NAME SECRET"
+        return 1
+    fi
+
+    bws secret create \
+        "$name" \
+        "$secret" \
+        "$project_id"
 }

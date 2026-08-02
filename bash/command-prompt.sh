@@ -69,7 +69,7 @@ get_branch_info() {
 }
 
 nix_info() {
-    if test -n "$IN_NIX_SHELL"; then
+    if test -n "${IN_NIX_SHELL:-}"; then
         echo "(nix develop)"
     fi
 }
