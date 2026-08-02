@@ -87,3 +87,41 @@ func run(logger *slog.Logger, options Options) error {
 }
 ```
 
+### Startup loops with N entities × M stages: parallelize
+
+When the engine (or any service) does an N×M iteration at startup where each cell does a network or DB call (`for _, entity := range entities { for _, stage := range stages { doWork(...) } }`), the loop is a latent outage the moment N grows past a handful — the user base, the asset count, the customer table, etc. The unit tests pass because they run with N=1; the production deployment populates N=232 and the loop never returns, blocking every downstream system that depends on it.
+
+**ALWAYS** convert such loops to `golang.org/x/sync/errgroup` with `SetLimit(workers)`:
+
+```go
+g, ctx := errgroup.WithContext(ctx)
+g.SetLimit(min(runtime.GOMAXPROCS(0), 8))
+
+for _, entity := range entities {
+    entity := entity
+    for _, stage := range stages {
+        stage := stage
+        g.Go(func() error {
+            if err := doWork(ctx, entity, stage); err != nil {
+                logger.Warn("startup: cell failed",
+                    "entity", entity, "stage", stage, "err", err)
+                // log-and-continue — one cell must not abort the rest
+                return nil
+            }
+            return nil
+        })
+    }
+}
+_ = g.Wait()
+```
+
+Rules:
+
+- **SetLimit** so workers never exceed GOMAXPROCS.
+- **ctx-aware**: `errgroup.WithContext` cancels siblings when one returns an error; if you log-and-continue, still propagate via the parent ctx so a parent deadline stops the pool.
+- **Add a startup deadline** (`context.WithTimeout(parentCtx, 5*time.Minute)`) so an infinite-retry path can't park the process.
+- **Log "starting" and "completed"** before/after `g.Wait()` so a missing "completed" log in `kubectl logs` is the first diagnostic.
+- **Capture `entity` and `stage` in the goroutine body** (`entity := entity`). Loop variables in Go before 1.22 are shared across iterations.
+
+If you observe "service is up but doing nothing", expose `runtime.NumGoroutine()` on a debug endpoint and a `kubectl exec <pod> -- cat /proc/1/status | grep Threads` check. Expected goroutine count = 1 (main) + N (entity goroutines) + M (lifecycle/watchdog goroutines). Anything less means startup is blocked, not the consumer.
+
