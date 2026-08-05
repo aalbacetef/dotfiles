@@ -2,6 +2,7 @@ brew 'bash'
 #brew 'djview4'
 brew 'm-cli'
 brew 'winetricks'
+brew 'bash-completion@2'
 
 cask 'atom'
 cask 'brave-browser'
