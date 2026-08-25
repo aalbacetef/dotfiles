@@ -3,8 +3,12 @@ vim.filetype.add({
     mdx = 'markdown.mdx',
     purs = 'purescript',
     ncl = 'nickel',
+    tfvars = 'hcl',
+    tf = 'terraform',
+    rc = 'bash'
   }
 })
+
 
 -- Add Nix profile to runtimepath so Neovim finds the 'parser/' directory we created
 local nix_profile_path = vim.fn.expand("$HOME/.nix-profile")
@@ -13,17 +17,6 @@ if vim.fn.isdirectory(nix_profile_path) == 1 then
 end
 
 -- add vyper-lsp plugin 
-vim.api.nvim_create_autocmd({ "BufEnter" }, {
-  pattern = { "*.vy" },
-  callback = function()
-    vim.lsp.start({
-      name = "vyper-lsp",
-      cmd = { "vyper-lsp" },
-      root_dir = vim.fs.dirname(vim.fs.find({ ".git" }, { upward = true })[1])
-    })
-  end,
-})
-
 vim.api.nvim_create_autocmd({ "BufEnter" }, {
   pattern = { "*.vy" },
   callback = function()
@@ -44,7 +37,6 @@ vim.api.nvim_set_keymap('n', '<C-k>', '<Cmd>lua vim.lsp.buf.signature_help()<CR>
 vim.api.nvim_set_keymap('n', '[d', '<Cmd>lua vim.lsp.diagnostic.goto_prev()<CR>', { noremap = true, silent = true })
 vim.api.nvim_set_keymap('n', ']d', '<Cmd>lua vim.lsp.diagnostic.goto_next()<CR>', { noremap = true, silent = true })
 --- done
-
 
 return {
   -- load my config
@@ -107,6 +99,22 @@ return {
             end)
           end
         end,
+      }
+
+      -- configure terraform-ls for terraform and hcl files
+      opts.config.terraformls = {
+        cmd = { "terraform-ls", "serve" },
+        filetypes = { "terraform", "hcl", "tfvars" },
+        settings = {
+          terraform = {
+            validate = {
+              enabled = true,
+            },
+            lint = {
+              enabled = true,
+            },
+          },
+        },
       }
 
       return opts
