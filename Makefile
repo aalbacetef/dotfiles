@@ -16,6 +16,7 @@ help:
 	@echo "  - tmux"
 	@echo "  - aider"
 	@echo "  - flatpak"
+	@echo "  - nu"
 
 .PHONY: all
 all: bash emacs git helix machina ranger tmux
@@ -72,3 +73,7 @@ wallpaper:
 .PHONY: nvim 
 nvim:
 	./nvim/__module.sh
+
+.PHONY: nu
+nu:
+	./nu/__module.sh
