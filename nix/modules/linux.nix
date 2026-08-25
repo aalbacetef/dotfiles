@@ -19,6 +19,7 @@
     shfmt
     signal-desktop
     slirp4netns
+    smem
     sysstat
 
     popcorntime
@@ -33,7 +34,8 @@
     gnomeExtensions.caffeine
     gnomeExtensions.extension-list
     gnomeExtensions.just-perfection
-    gnomeExtensions.sound-output-device-chooser
+    # TODO: need to pin this with a nixpkgs input
+    # gnomeExtensions.sound-output-device-chooser
     gnomeExtensions.todotxt
     gnomeExtensions.user-themes
     gnomeExtensions.vitals

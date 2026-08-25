@@ -71,7 +71,7 @@
 
     ## evm
     solc
-    vyper
+    # vyper
 
     ## rust and toolchain
     rust-toolchain
