@@ -3,6 +3,7 @@
     ansible
     ansible-lint
     act
+    circleci-cli
     doctl
     gh
     glab
@@ -84,6 +85,7 @@
     web-ext
     wrk
     ngrok
+    frp
 
     # k8s 
     kubernetes-helm
