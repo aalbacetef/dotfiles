@@ -16,6 +16,7 @@ help:
 	@echo "  - tmux"
 	@echo "  - aider"
 	@echo "  - flatpak"
+	@echo "  - egress"
 	@echo "  - nu"
 
 .PHONY: all
@@ -62,6 +63,10 @@ alacritty:
 
 flatpak:
 	./linux/flatpak/__module.sh
+
+.PHONY: egress
+egress:
+	./linux/egress/__module.sh
 
 flatpak-update:
 	./linux/flatpak/update.fish

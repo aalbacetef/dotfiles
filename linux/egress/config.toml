@@ -1,0 +1,36 @@
+# eu-egress — apps that egress through the Amsterdam VPN droplet.
+#
+# The proxy is tinyproxy on vpn-droplet, bound to its tailnet address
+# (100.64.0.1) only, deployed from infrastructure-2.0 by the
+# resources/vpn `egress-proxy` role. It is reachable exactly while
+# Tailscale is up; traffic leaves from the droplet's public IP.
+#
+# To add or remove an app: edit the [apps.*] tables below, then run
+#
+#   eu-egress sync      # (re)generate the desktop entries
+#   eu-egress status    # confirm the proxy is up and where it lands
+#
+# Two ways to wire an app:
+#   desktop = "name.desktop"  creates a "<App> (EU)" menu entry that
+#                             launches it through the proxy. The
+#                             original entry stays untouched.
+#   command = "binary args"   available from a shell as:
+#                             eu-egress <name> [args...]
+
+[proxy]
+# tinyproxy on the VPN droplet's tailnet address.
+url = "http://100.64.0.1:8888"
+# Destinations that must never go through the proxy (MCP servers,
+# ollama, local dev servers).
+no-proxy = "localhost,127.0.0.1,::1"
+
+[apps.openchamber]
+# opencode runs as a child of OpenChamber and makes the provider calls,
+# so it inherits HTTPS_PROXY from this launcher. Use the "(EU)" entry in
+# the app menu to get the proxied build.
+desktop = "openchamber.desktop"
+
+[apps.opencode]
+# The same provider calls from a shell:
+#   eu-egress opencode run "hello"
+command = "opencode"
