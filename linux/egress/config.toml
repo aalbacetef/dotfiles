@@ -7,15 +7,17 @@
 #
 # To add or remove an app: edit the [apps.*] tables below, then run
 #
-#   eu-egress sync      # (re)generate the desktop entries
+#   eu-egress sync      # (re)generate desktop entries for menu apps
 #   eu-egress status    # confirm the proxy is up and where it lands
 #
-# Two ways to wire an app:
-#   desktop = "name.desktop"  creates a "<App> (EU)" menu entry that
-#                             launches it through the proxy. The
-#                             original entry stays untouched.
-#   command = "binary args"   available from a shell as:
-#                             eu-egress <name> [args...]
+# Ways to wire an app:
+#   desktop = "name.desktop"  launch it as `eu-egress <name>`, and get a
+#                             "<App> (EU)" menu entry unless menu=false.
+#                             The Exec= is re-read at launch time, so
+#                             package/AppImage updates keep working.
+#   command = "binary args"   shell only: `eu-egress <name> [args...]`
+#
+# `eu-egress run <cmd...>` proxies any command that is not listed.
 
 [proxy]
 # tinyproxy on the VPN droplet's tailnet address.
@@ -25,10 +27,10 @@ url = "http://100.64.0.1:8888"
 no-proxy = "localhost,127.0.0.1,::1"
 
 [apps.openchamber]
-# opencode runs as a child of OpenChamber and makes the provider calls,
-# so it inherits HTTPS_PROXY from this launcher. Use the "(EU)" entry in
-# the app menu to get the proxied build.
+# Launched from a terminal as: eu-egress openchamber
+# (menu = false: no "(EU)" menu twin, since it is never started that way).
 desktop = "openchamber.desktop"
+menu = false
 
 [apps.opencode]
 # The same provider calls from a shell:

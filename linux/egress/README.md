@@ -37,7 +37,7 @@ Edit `config.toml` (the symlinked file, so the change lives here):
 
 ```toml
 [apps.<name>]
-desktop = "thunderbird.desktop"   # gets a "<Name> (EU)" menu entry
+desktop = "thunderbird.desktop"   # stdout: eu-egress <name>; menu entry unless menu = false
 # or
 command = "some-cli --flag"       # shell: eu-egress <name> [args...]
 ```
@@ -50,11 +50,20 @@ eu-egress list      # what is configured and where each desktop file resolved
 eu-egress status    # proxy reachable? direct vs proxied egress IP
 ```
 
+## Launching
+
+- Terminal: `eu-egress <name>` — e.g. `eu-egress openchamber`.
+- Menu: the generated `<App> (EU)` entry, for apps that keep `menu = true`.
+  Set `menu = false` for anything you always start from a terminal.
+
+A process only inherits the proxy if it is *started* through this tool — a
+running app cannot be switched. Quit it and relaunch from `eu-egress`.
+
 ## Why the desktop twin
 
-The generated entry (`<name>-eu.desktop`) calls `eu-egress launch <name>`,
-which reads the *current* `Exec=` from the original desktop file at launch
-time and re-runs it with the proxy environment. So:
+The generated entry (`<name>-eu.desktop`, only when `menu` is true) calls
+`eu-egress launch <name>`, which reads the *current* `Exec=` from the original
+desktop file at launch time and re-runs it with the proxy environment. So:
 
 - the original launcher is untouched — use it when you want the direct path;
 - an AppImage/package update that rewrites its own desktop file keeps working

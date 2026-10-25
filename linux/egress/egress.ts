@@ -41,6 +41,12 @@ type AppEntry = {
   command?: string;
   /** Extra arguments always appended before any caller-supplied ones. */
   args?: string[];
+  /**
+   * Render a "<Name> (EU)" desktop entry for a `desktop` app. Set to
+   * false for apps you always start from a terminal: `eu-egress
+   * <app>` keeps working either way.
+   */
+  menu?: boolean;
 };
 
 type EgressConfig = {
@@ -145,7 +151,8 @@ function loadConfig(): EgressConfig {
     const args = Array.isArray(entry.args)
       ? entry.args.map((value) => String(value))
       : undefined;
-    apps[name] = { desktop, command, args };
+    const menu = typeof entry.menu === "boolean" ? entry.menu : undefined;
+    apps[name] = { desktop, command, args, menu };
   }
 
   return { proxy: { url, noProxy }, apps };
@@ -330,7 +337,10 @@ function commandList(config: EgressConfig): number {
     if (app.desktop) {
       const found = findDesktopFile(app.desktop);
       const state = found ? found.replace(homedir(), "~") : "MISSING";
-      console.log(`${name.padEnd(16)} desktop:${app.desktop}  -> ${state}`);
+      const menu = app.menu === false ? "terminal only" : "menu entry";
+      console.log(
+        `${name.padEnd(16)} desktop:${app.desktop}  -> ${state}  (${menu})`,
+      );
     } else {
       console.log(`${name.padEnd(16)} command:${app.command}`);
     }
@@ -345,7 +355,9 @@ function commandSync(config: EgressConfig): number {
   let failures = 0;
 
   for (const [name, app] of Object.entries(config.apps)) {
-    if (!app.desktop) continue;
+    // Terminal-only apps still resolve their Exec through the desktop
+    // file at launch time; they just don't get a menu twin.
+    if (!app.desktop || app.menu === false) continue;
 
     const sourcePath = findDesktopFile(app.desktop);
     if (!sourcePath) {
