@@ -28,7 +28,9 @@
       "enabled": true,
       "environment": {
         "MAILMCP_API_URL": "http://127.0.0.1:8088",
-        "MAILMCP_API_TOKEN": "{env:MAILMCP_API_TOKEN}"
+        // dev placeholder token (published in the mail-mcp README).
+        // Production must use "{env:MAILMCP_API_TOKEN}" with a BWS-injected token.
+        "MAILMCP_API_TOKEN": "dev-token-change-me"
       }
     }
   },
