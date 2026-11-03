@@ -1,5 +1,42 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "z.ai/glm-5.3-flash",
+  "small_model": "z.ai/glm-5.3-flash",
+  "skills": {
+    "paths": [
+      "~/.agents/skills",
+      "/personal-files/knowledge/skills"
+    ]
+  },
+  "mcp": {
+    "vault": {
+      "type": "local",
+      "command": ["/home/arturo/go/bin/vault", "mcp"],
+      "enabled": true,
+      "environment": {
+        "VAULT_ROOT": "/personal-files/knowledge"
+      }
+    },
+    "gopls": {
+      "type": "local",
+      "command": ["/home/arturo/go/bin/gopls-mcp-lazy"],
+      "enabled": true
+    },
+    "mailmcp": {
+      "type": "local",
+      "command": ["/personal-files/work/apps/mail-mcp/bin/mailmcp", "mcp", "-transport", "stdio"],
+      "enabled": true,
+      "environment": {
+        "MAILMCP_API_URL": "http://127.0.0.1:8088",
+        "MAILMCP_API_TOKEN": "{env:MAILMCP_API_TOKEN}"
+      }
+    }
+  },
+  "instructions": [
+    "~/.config/opencode/gopls-mcp-instructions.md",
+    "~/.config/opencode/gopls-navigation-policy.md"
+  ],
+  "lsp": true,
   "provider": {
     "mimo": {
       "npm": "@ai-sdk/openai-compatible",
@@ -9,23 +46,23 @@
         "apiKey": "{env:MIMO_API_KEY}"
       },
       "models": {
-        "mimo-v2.5-pro": {
-          "name": "mimo-v2.5-pro",
+        "mimo-v2.6-pro": {
+          "name": "mimo-v2.6-pro",
           "limit": {
             "context": 1048576,
             "output": 131072
           },
           "modalities": {
             "input": [
-              "text"
+              "text", "image"
             ],
             "output": [
               "text"
             ]
           }
         },
-        "mimo-v2.5": {
-          "name": "mimo-v2.5",
+        "mimo-v2.6-flash": {
+          "name": "mimo-v2.6-flash",
           "limit": {
             "context": 1048576,
             "output": 131072
@@ -42,12 +79,10 @@
       }
     }
   },
-  "model": "google/gemini-2.5-flash",
-  "small_model": "google/gemini-2.0-flash",
-  "skills": {
-    "paths": [
-      "~/.agents/skills"
-    ]
-  },
-  "lsp": true
+  "disabled_providers": [
+    "minimax-cn",
+    "minimax-coding-plan",
+    "minimax-cn-coding-plan",
+    "zai-coding-plan"
+  ]
 }

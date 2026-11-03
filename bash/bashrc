@@ -99,3 +99,6 @@ test -z "$FNM_DIR" && {
 }
 
 macchina
+
+# mail-mcp: dev read token for the archive MCP server (work/apps/mail-mcp).
+export MAILMCP_API_TOKEN=dev-token-change-me
