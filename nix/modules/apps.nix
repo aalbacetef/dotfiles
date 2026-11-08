@@ -51,6 +51,7 @@
     moor # pager, replaces less
     nushell
     rclone
+    stripe-cli
     tmux
     tree-sitter
     yq
