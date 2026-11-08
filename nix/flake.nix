@@ -4,7 +4,14 @@
   inputs = {
     nixpkgs.url = github:NixOS/nixpkgs/nixpkgs-unstable;
     # roc.url = github:roc-lang/roc;
-    nixgl.url = github:guibou/nixGL;
+    # nixGL used to pull its own nixpkgs, so the Mesa/libglvnd it exported came
+    # from a year-old pin while niri was built against this nixpkgs. On this
+    # machine that showed up as libgbm 26.1.3 driving a 25.0.5 GBM backend.
+    # Follow our nixpkgs so the wrapper and the compositor always agree.
+    nixgl = {
+      url = github:guibou/nixGL;
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     dms = {
       url = "github:AvengeMedia/DankMaterialShell/stable";
       inputs.nixpkgs.follows = "nixpkgs";
