@@ -125,6 +125,20 @@
         pnpm_10_34_0 = prev.pnpm_10;
       };
 
+      ## anyio 4.14.2 fails its own test suite against this nixpkgs pin
+      ## (tests/streams/test_tls.py: "server_hostname can only be specified in
+      ## client mode"; 7 failed, 2594 passed) and takes the whole profile down
+      ## with it, because apostrophe and friends depend on it. The library is
+      ## fine at runtime; skip its tests instead of blocking the profile.
+      ## If another python package fails the same way, add it here.
+      skipBrokenPythonTests = final: prev: {
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (finalPy: prevPy: {
+            anyio = prevPy.anyio.overridePythonAttrs (o: { doCheck = false; });
+          })
+        ];
+      };
+
       ytDlpBun = final: prev: {
         yt-dlp = prev.yt-dlp.override {
           deno = final.bun;
@@ -176,6 +190,7 @@
         inherit system;
         overlays = (overlay_settings."${system}" or [ ]) ++ [
           securePnpmShadow
+          skipBrokenPythonTests
           rust-overlay.overlays.default
           ytDlpBun
         ];

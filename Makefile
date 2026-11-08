@@ -82,3 +82,11 @@ nvim:
 .PHONY: nu
 nu:
 	./nu/__module.sh
+
+.PHONY: nix
+nix:
+	./nix/__module.sh
+
+.PHONY: nix-daemon
+nix-daemon:
+	./linux/nix-daemon/__module.sh
