@@ -22,7 +22,6 @@
     smem
     sysstat
 
-    popcorntime
     transmission_4-gtk
 
     ## vm management
