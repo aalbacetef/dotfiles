@@ -446,10 +446,17 @@ function commandLaunch(
 
 function spawnProxied(config: EgressConfig, cmd: string[]): number {
   let result: ReturnType<typeof Bun.spawnSync>;
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined) env[key] = value;
+  }
+  for (const key of GPU_ENV_KEYS) delete env[key];
+  Object.assign(env, proxyEnv(config));
+
   try {
     result = Bun.spawnSync({
       cmd,
-      env: { ...process.env, ...proxyEnv(config) },
+      env,
       stdio: ["inherit", "inherit", "inherit"],
     });
   } catch (error) {
@@ -502,6 +509,26 @@ const PROXY_ENV_KEYS = [
   "https_proxy",
   "ALL_PROXY",
   "all_proxy",
+];
+
+/**
+ * niri exports the nixGL driver environment to every process it spawns, and a
+ * terminal started from niri keeps it. The apps proxied here are host packages
+ * (OpenChamber is Electron), and host binaries cannot load nix Mesa — it is
+ * built against glibc 2.38+, so ANGLE dies with
+ *
+ *   Could not dlopen native EGL: GLIBC_2.38 not found
+ *   Exiting GPU process due to errors during initialization
+ *
+ * and the GPU process never starts. Drop these so the child uses the
+ * distribution's driver stack, the same thing `gpu-clean` does by hand.
+ */
+const GPU_ENV_KEYS = [
+  "LD_LIBRARY_PATH",
+  "LIBGL_DRIVERS_PATH",
+  "LIBVA_DRIVERS_PATH",
+  "GBM_BACKENDS_PATH",
+  "__EGL_VENDOR_LIBRARY_FILENAMES",
 ];
 
 /**
