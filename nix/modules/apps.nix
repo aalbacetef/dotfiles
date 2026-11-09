@@ -74,6 +74,9 @@
     anchor
     solana-cli
 
+    ## stellar dev environment
+    stellar-cli
+
     ## evm
     foundry
     go-ethereum

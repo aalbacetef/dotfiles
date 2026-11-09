@@ -19,6 +19,18 @@
 
     rust-overlay.url = "github:oxalica/rust-overlay";
 
+    ## the stellar/soroban CLI (`stellar` + `soroban` binaries) is not in
+    ## nixpkgs — only stellar-core is. Upstream ships its own flake that
+    ## builds it, so consume that; the revision is pinned by flake.lock.
+    ## The ref must be spelled out: the repo has a stale branch literally
+    ## named `HEAD`, and a bare github:stellar/stellar-cli resolves to it
+    ## (2025-09-15) instead of main. Bump via `nix flake update stellar-cli`.
+    stellar-cli = {
+      url = "github:stellar/stellar-cli/main";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rust-overlay.follows = "rust-overlay";
+    };
+
     pinnedRacketVersion.url = github:NixOS/nixpkgs/05bbf675397d5366259409139039af8077d695ce;
     pinnedSolanaVersion.url = github:NixOS/nixpkgs/84b8c066959156b1a1c408d73669592b3ab10a9c;
     pinnedBWVersion.url = github:NixOS/nixpkgs/0bd7f95e4588643f2c2d403b38d8a2fe44b0fc73;
@@ -36,6 +48,7 @@
     pinnedDXVersion,
     pinnedLutrisVersion,
     rust-overlay,
+    stellar-cli,
   ... }:
     let
       wrapWithNixGL = final: prev: {
@@ -104,6 +117,67 @@
         solana-cli = pinnedSolanaVersion.legacyPackages.${prev.system}.solana-cli; 
       };
 
+      ## The stellar/soroban CLI (`stellar` + `soroban` binaries) is not in
+      ## nixpkgs — only stellar-core is. Upstream ships a flake, but its
+      ## packages.default does not build: its cargoLock.outputHashes is empty
+      ## while the v30 Cargo.lock has a git dependency (clap-markdown). So we
+      ## build it here from the upstream source instead — the `stellar-cli`
+      ## input above, revision pinned by flake.lock — using a single vendored
+      ## cargoHash, which covers git dependencies too. On darwin nothing extra
+      ## is needed for frameworks: stdenv carries the unified apple-sdk.
+      stellarCli = final: prev: {
+        stellar-cli = final.rustPlatform.buildRustPackage {
+          pname = "stellar-cli";
+          ## no version baked in: tracks whatever flake.lock pins (short rev)
+          version = stellar-cli.shortRev or "dev";
+          src = stellar-cli;
+          cargoHash = "sha256-MQlWKXgtVpcFbD7yYbWJvSV/YeVe5FewfjvGfXjY0Io=";
+
+          ## the crate does env!("GIT_REVISION") at compile time; upstream's
+          ## flake passed self.rev here. Use the input's rev (lock-derived).
+          GIT_REVISION = stellar-cli.rev or "unknown";
+
+          ## Binaryen #if 0's out LLVM's platform code in the vendored
+          ## wasm-opt-sys ("we don't need platform-specific parts"), including
+          ## the definition of llvm::sys::fs::detail::directory_iterator_destruct.
+          ## Modern GCC emits the inline DirIterState destructor calls from the
+          ## vendored DWARF sources eagerly (older GCC/clang don't, which is why
+          ## upstream never noticed), so the bins fail to link. Define the one
+          ## missing function — body from the equally-trimmed Unix/Path.inc — in
+          ## the vendored Path.cpp. (fetchCargoVendor vendors with an empty
+          ## per-file checksum map, so patched vendored files are fine as-is.)
+          postPatch = ''
+            wasmOptSys="$cargoDepsCopy/source-registry-0/wasm-opt-sys-0.116.0"
+            cat >> "$wasmOptSys/binaryen/third_party/llvm-project/Path.cpp" <<'EOF'
+
+            #include <dirent.h>
+            namespace llvm { namespace sys { namespace fs { namespace detail {
+            std::error_code directory_iterator_destruct(DirIterState &it) {
+              if (it.IterationHandle)
+                ::closedir(reinterpret_cast<DIR *>(it.IterationHandle));
+              it.IterationHandle = 0;
+              return std::error_code();
+            }
+            }}}}
+            EOF
+          '';
+
+          nativeBuildInputs = [ final.pkg-config ];
+          buildInputs = [ final.openssl final.jq final.dbus ]
+            ++ final.lib.optionals final.stdenv.isLinux [ final.libudev-zero ];
+
+          ## upstream runs no checks in its flake either
+          doCheck = false;
+
+          meta = {
+            description = "CLI for Stellar developers, providing the `stellar` and `soroban` binaries";
+            homepage = "https://github.com/stellar/stellar-cli";
+            license = final.lib.licenses.asl20;
+            mainProgram = "stellar";
+          };
+        };
+      };
+
       pinnedBW = final: prev: {
         bitwarden-cli = pinnedBWVersion.legacyPackages.${prev.system}.bitwarden-cli;
       };
@@ -168,12 +242,14 @@
           wrappedDocker
           pinnedLutris
           pinnedSolana
+          stellarCli
           ytDlpBun
         ];
 
         "x86_64-darwin" = [
           pinnedRacket
           pinnedSolana
+          stellarCli
           pinnedBW
         ];
 
@@ -181,6 +257,7 @@
         "aarch64-darwin" = [
           pinnedRacket
           pinnedSolana
+          stellarCli
           pinnedDX
           noopOverlayARMDarwin
         ];
@@ -240,6 +317,12 @@
 
     in
     {
+      ## standalone builds of just the stellar/soroban CLI (long Rust
+      ## compile): `nix build .#stellar-cli` after bumping the input.
+      packages.x86_64-linux.stellar-cli = pkgsLinux.stellar-cli;
+      packages.x86_64-darwin.stellar-cli = pkgsDarwinX86.stellar-cli;
+      packages.aarch64-darwin.stellar-cli = pkgsDarwinArm.stellar-cli;
+
       packages.x86_64-linux.default =
         let
           pkgs = pkgsLinux;
