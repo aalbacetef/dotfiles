@@ -24,6 +24,9 @@
     ## minio-client was dropped from unstable (abandoned upstream), pin the
     ## last revision that still had it.
     pinnedMinioVersion.url = github:NixOS/nixpkgs/3d4b61b07786480f01be030632f9935ece068d8b;
+    ## popcorntime was dropped from unstable (upstream project was taken over
+    ## and rebuilt; not repackaged), pin the last revision that still had it.
+    pinnedPopcorntimeVersion.url = github:NixOS/nixpkgs/42c32c95bf7aba84e28626448999fabe0dd18b44;
   };
 
   outputs = { 
@@ -36,6 +39,7 @@
     pinnedDXVersion,
     pinnedLutrisVersion,
     pinnedMinioVersion,
+    pinnedPopcorntimeVersion,
     rust-overlay,
   ... }:
     let
@@ -126,6 +130,15 @@
           });
       };
 
+      pinnedPopcorntime = final: prev: {
+        ## dropped from unstable upstream; clearing knownVulnerabilities since
+        ## the pin is a conscious choice to keep it (vendored EOL Electron).
+        popcorntime =
+          pinnedPopcorntimeVersion.legacyPackages.${prev.system}.popcorntime.overrideAttrs (old: {
+            meta = old.meta // { knownVulnerabilities = [ ]; };
+          });
+      };
+
       ## Shadow the explicitly-pinned, CVE-flagged pnpm_10_34_0 (10.34.0) with the
       ## secure `pnpm_10` alias (10.34.4, same minor series, no known
       ## vulnerabilities). Some derivations (e.g. vue-language-server) hard-code
@@ -159,12 +172,13 @@
       };
 
       overlay_settings = {
-        "x86_64-linux" = [ 
-          wrapWithNixGL 
+        "x86_64-linux" = [
+          wrapWithNixGL
           wrappedDocker
           pinnedLutris
           pinnedSolana
           ytDlpBun
+          pinnedPopcorntime
         ];
 
         "x86_64-darwin" = [

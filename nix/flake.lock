@@ -203,6 +203,22 @@
         "type": "github"
       }
     },
+    "pinnedPopcorntimeVersion": {
+      "locked": {
+        "lastModified": 1788391098,
+        "narHash": "sha256-H+DhvMwn89fwr1Fo/y/wjkzs3UG0co/pAzd0TyxtGJA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "42c32c95bf7aba84e28626448999fabe0dd18b44",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "42c32c95bf7aba84e28626448999fabe0dd18b44",
+        "type": "github"
+      }
+    },
     "pinnedRacketVersion": {
       "locked": {
         "lastModified": 1720494119,
@@ -264,6 +280,7 @@
         "pinnedDXVersion": "pinnedDXVersion",
         "pinnedLutrisVersion": "pinnedLutrisVersion",
         "pinnedMinioVersion": "pinnedMinioVersion",
+        "pinnedPopcorntimeVersion": "pinnedPopcorntimeVersion",
         "pinnedRacketVersion": "pinnedRacketVersion",
         "pinnedSolanaVersion": "pinnedSolanaVersion",
         "quickshell": "quickshell",
