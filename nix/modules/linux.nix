@@ -59,6 +59,9 @@
 
     ## eid 
     web-eid-app
+
+    ## gaming 
+    joycond
   ];
 
   otherPkgs = [
