@@ -56,7 +56,7 @@ with sysPkgs; let
     };
     vendorHash = null;
     subPackages = ["cmd/dlv"];
-    go = pkgs.go_1_26;
+    go = pkgs.go_1_27;
     doCheck = false;
   };
 
@@ -70,7 +70,7 @@ with sysPkgs; let
       hash = "sha256-37wYYB0k8mhQq30y1oo77qW3bIqqN/K/NG1RgxK6dyI=";
     };
     vendorHash = "sha256-T6/xEXv8+io3XwQ2keacpYYIdTnYhTTUCojf62tTwbA=";
-    go = pkgs.go_1_26;
+    go = pkgs.go_1_27;
     doCheck = false;
   };
 
@@ -85,7 +85,7 @@ with sysPkgs; let
     };
     vendorHash = "sha256-zwbuTErBeN2G9zmLpEZUQJ8xYhTDMZLlAvE6nvUSdsU=";
     tags = ["expanded"];
-    go = pkgs.go_1_26;
+    go = pkgs.go_1_27;
     doCheck = false;
   };
 
@@ -101,7 +101,7 @@ with sysPkgs; let
     vendorHash = "sha256-MuX5CrjOXZOYsGhyaT+e39ne5iQFmnXzGZidyOoIQvM=";
     subPackages = ["cmd/migrate"];
     tags = ["postgres"];
-    go = pkgs.go_1_26;
+    go = pkgs.go_1_27;
     doCheck = false;
   };
 
