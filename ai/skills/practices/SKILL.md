@@ -28,6 +28,8 @@ ALWAYS use Nickel for generating configs and envs. We don't want to have a `.env
 
 ALWAYS use `dotenvx run` when you need to pass in environment variables.
 
+ALWAYS put project dependencies in a project `flake.nix` and enter the environment with `nix develop` (or `nix develop -c <cmd>` / `nix develop -c make <target>`). The flake is the single source of truth for the toolchain: languages, CLIs and deploy tooling (go, bun, stripe-cli, kubectl, kustomize, dotenvx, bws, …) all live in its `devShell`, and `flake.lock` pins the versions so every machine and every agent session builds with the same tools. NEVER install project tooling ad hoc (`nix profile install`, global bun/npm installs, apt): if a tool is missing while you work, add it to the flake and re-enter the shell. Do not embed backticks or unescaped `$` in `shellHook` strings — they are executed.
+
 ALWAYS use `k` for indexing, otherwise `j`, `l`, `m`, `n`. However, when using more than 2 indices, such as in a nested loop, it is probably better use descriptive names instead.
 
 ALWAYS use bun instead of node/npm.
@@ -165,6 +167,22 @@ Text search (`grep`, `rg`) is still appropriate for:
 - Quick sanity checks when you don't need cross-file precision.
 
 When in doubt, prefer the LSP for anything tied to a *named* symbol (function, type, field, method) and reserve text search for *patterns* across arbitrary text.
+
+## Git branches
+
+ALWAYS name the default branch `master`. NEVER `main`.
+
+This applies to new repositories, branch renames, worktrees, CI triggers, deployment
+filters, docs and tooling defaults. If a repo or tool defaults to `main`, change it
+rather than accepting the default. Remote branches follow the same rule.
+
+## Session close (git)
+
+ALWAYS end a session with the working tree committed: every file created or edited in the session (code, docs, specs, brain/handoff updates) is `git add`ed and committed before the session's last reply. Committing is the default closing action, NEVER a question for the user.
+
+Files the session did NOT create or edit (pre-existing dirty tree, scratch) are classified in the final summary — committed as coherent work product or named as left-untracked with the reason — rather than answered with a question. The only thing that justifies pausing before a commit is a likely secret (credentials, tokens, tfstate): flag it, never commit it.
+
+NEVER push unless the user asks; in deploy-on-push repos a push is a release.
 
 ## Knowledge Base 
 
