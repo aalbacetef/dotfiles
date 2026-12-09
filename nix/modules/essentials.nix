@@ -24,7 +24,7 @@
     nerd-fonts.roboto-mono
     nerd-fonts.ubuntu
     nerd-fonts.ubuntu-mono
-    openssl_3_6
+    openssl
     podman
     podman-compose
     qemu

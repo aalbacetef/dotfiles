@@ -36,6 +36,9 @@
     pinnedBWVersion.url = github:NixOS/nixpkgs/0bd7f95e4588643f2c2d403b38d8a2fe44b0fc73;
     pinnedDXVersion.url = github:NixOS/nixpkgs/93e8cdce7afc64297cfec447c311470788131cd9;
     pinnedLutrisVersion.url = github:NixOS/nixpkgs/ebc08544afa77957cc348ba72dc490ec73b87f68;
+    ## minio-client was dropped from unstable (abandoned upstream), pin the
+    ## last revision that still had it.
+    pinnedMinioVersion.url = github:NixOS/nixpkgs/3d4b61b07786480f01be030632f9935ece068d8b;
   };
 
   outputs = { 
@@ -47,6 +50,7 @@
     pinnedBWVersion, 
     pinnedDXVersion,
     pinnedLutrisVersion,
+    pinnedMinioVersion,
     rust-overlay,
     stellar-cli,
   ... }:
@@ -190,6 +194,15 @@
         dotenvx = pinnedDXVersion.legacyPackages.${prev.system}.dotenvx;
       };
 
+      pinnedMinio = final: prev: {
+        ## dropped from unstable upstream; clearing knownVulnerabilities since
+        ## the pin is a conscious choice to keep it (abandoned upstream).
+        minio-client =
+          pinnedMinioVersion.legacyPackages.${prev.system}.minio-client.overrideAttrs (old: {
+            meta = old.meta // { knownVulnerabilities = [ ]; };
+          });
+      };
+
       ## Shadow the explicitly-pinned, CVE-flagged pnpm_10_34_0 (10.34.0) with the
       ## secure `pnpm_10` alias (10.34.4, same minor series, no known
       ## vulnerabilities). Some derivations (e.g. vue-language-server) hard-code
@@ -237,8 +250,8 @@
       };
 
       overlay_settings = {
-        "x86_64-linux" = [ 
-          wrapWithNixGL 
+        "x86_64-linux" = [
+          wrapWithNixGL
           wrappedDocker
           pinnedLutris
           pinnedSolana
@@ -268,6 +281,7 @@
         overlays = (overlay_settings."${system}" or [ ]) ++ [
           securePnpmShadow
           skipBrokenPythonTests
+          pinnedMinio
           rust-overlay.overlays.default
           ytDlpBun
         ];

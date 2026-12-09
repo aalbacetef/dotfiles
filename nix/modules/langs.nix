@@ -59,7 +59,7 @@
     # roc.packages.${system}.cli
 
     ## golang
-    go_1_26
+    go_1_27
     (goimports sysPkgs)
 
     ## disabled
