@@ -7,3 +7,12 @@
 __pycache__/
 darwin/Brewfile.generated
 helix/runtime/
+.crush/
+
+# local state / generated DMS profiles
+wm/niri/dms/profiles/
+
+# editor and WM backups, screen recordings (local artifacts)
+*.bak
+*.backup*
+wm/niri/*.mkv
