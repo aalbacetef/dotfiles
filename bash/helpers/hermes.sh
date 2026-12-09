@@ -8,6 +8,8 @@
 #
 #   - its own state folder (config, sessions, memory, auth) at /opt/data
 #   - the knowledge folder, mounted at /opt/data/skills and /opt/data/cron
+#   - project directories from the config's `projects:` list, mounted
+#     read-write under /projects
 #   - the folders you explicitly grant it with --rw / --ro
 #
 # Everything else on the host is invisible to the agent, so its "diagnostic"
@@ -38,7 +40,8 @@
 #
 # Configuration lives in $DOTFILES/ai/hermes/hermes-box.yml (-c FILE or
 # $HERMES_CONFIG to pick another): image, name, state/knowledge dirs,
-# knowledge subdirs, workdir, network, rw/ro mounts and env vars. Precedence:
+# knowledge subdirs, projects, workdir, network, rw/ro mounts and env vars.
+# Precedence:
 # CLI flags > HERMES_* env vars (HERMES_CONFIG, HERMES_IMAGE, HERMES_STATE_DIR,
 # HERMES_KNOWLEDGE_DIR; HERMES_BOX_* aliases) > the config file > built-in
 # defaults. Values may use ${VAR} / ${VAR:-default} expansion and ~ for $HOME.
@@ -184,17 +187,46 @@ hermes_box__load_config() {
   hermes_box_cfg_env=()
   hermes_box_cfg_subdirs=()
   hermes_box_cfg_files=()
+  hermes_box_cfg_projects_src=()
+  hermes_box_cfg_projects_tgt=()
   [[ -r "$file" ]] || return 0
 
-  local line key val item current_key=""
+  local line key val item item_raw current_key="" pending_from=""
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%$'\r'}"
     if [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]]; then
       continue
     fi
 
+    # Continuation of a `- from: PATH` project entry: the next line must be
+    # `to: TARGET`. Anything else means the entry is malformed.
+    if [[ -n "$pending_from" ]]; then
+      if [[ "$line" =~ ^[[:space:]]*to:[[:space:]]*(.*)$ ]]; then
+        hermes_box_cfg_projects_src+=("$pending_from")
+        hermes_box_cfg_projects_tgt+=("$(hermes_box__expand_val "${BASH_REMATCH[1]}")")
+        pending_from=""
+        continue
+      fi
+      echo "[hermes-box] config: project entry needs a 'to:' line in $file: $line" >&2
+      return 1
+    fi
+
     if [[ "$line" =~ ^[[:space:]]*-\ (.*)$ ]]; then
-      item="$(hermes_box__expand_val "${BASH_REMATCH[1]}")"
+      item_raw="${BASH_REMATCH[1]}" # save now: a failing =~ below unsets BASH_REMATCH
+      item="$(hermes_box__expand_val "$item_raw")"
+      if [[ "$current_key" == projects ]]; then
+        if [[ "$item_raw" =~ ^to:[[:space:]]* ]]; then
+          echo "[hermes-box] config: project item has 'to:' without 'from:' in $file" >&2
+          return 1
+        fi
+        if [[ "$item_raw" =~ ^from:[[:space:]]*(.*)$ ]]; then
+          pending_from="$(hermes_box__expand_val "${BASH_REMATCH[1]}")"
+        else
+          hermes_box_cfg_projects_src+=("$item")
+          hermes_box_cfg_projects_tgt+=("")
+        fi
+        continue
+      fi
       case "$current_key" in
         rw)                hermes_box_cfg_rw+=("$item") ;;
         ro)                hermes_box_cfg_ro+=("$item") ;;
@@ -225,7 +257,7 @@ hermes_box__load_config() {
         knowledge_dir)    hermes_box_cfg_knowledge_dir="$(hermes_box__expand_val "$val")" ;;
         workdir)          hermes_box_cfg_workdir="$(hermes_box__expand_val "$val")" ;;
         network)          hermes_box_cfg_network="$(hermes_box__expand_val "$val")" ;;
-        rw | ro | env | knowledge_subdirs | knowledge_files) : ;; # list start; items follow below
+        rw | ro | env | knowledge_subdirs | knowledge_files | projects) : ;; # list start; items follow below
         *)
           echo "[hermes-box] config: unknown key '$key' in $file" >&2
           return 1
@@ -237,6 +269,11 @@ hermes_box__load_config() {
     echo "[hermes-box] config: cannot parse line in $file: $line" >&2
     return 1
   done < "$file"
+
+  if [[ -n "$pending_from" ]]; then
+    echo "[hermes-box] config: project entry is missing its 'to:' line in $file" >&2
+    return 1
+  fi
 }
 
 hermes-box() {
@@ -502,6 +539,51 @@ hermes-box() {
   done
 
   # -------------------------------------------------------------------------
+  # Projects: host directories mounted read-write under /projects (agent work
+  # dirs, added to HERMES_WRITE_SAFE_ROOT). Plain items mount at
+  # /projects/<basename>; from/to items let you relocate the target (a
+  # relative `to` is under /projects, an absolute `to` is used as-is). Two
+  # plain items with the same basename are a conflict — the `to:` override is
+  # the escape hatch — and every final target must be unique.
+  # -------------------------------------------------------------------------
+  local -a proj_src=("${hermes_box_cfg_projects_src[@]}")
+  local -a proj_tgt=("${hermes_box_cfg_projects_tgt[@]}")
+  if ((${#proj_src[@]} > 0)); then
+    local -a proj_targets=()
+    local -A seen_basenames=()
+    local i ps pt ptarget pbase
+    for ((i = 0; i < ${#proj_src[@]}; i++)); do
+      ps="$(realpath -m "${proj_src[$i]}")"
+      pt="${proj_tgt[$i]}"
+      if [[ -n "$pt" ]]; then
+        if [[ "$pt" == /* ]]; then ptarget="$pt"; else ptarget="/projects/$pt"; fi
+      else
+        pbase="$(basename "$ps")"
+        if [[ -n "${seen_basenames[$pbase]+x}" ]]; then
+          echo "[hermes-box] project mount conflict: '$ps' and '${seen_basenames[$pbase]}' both map to /projects/$pbase — give one of them a 'to:' override" >&2
+          return 1
+        fi
+        seen_basenames[$pbase]="$ps"
+        ptarget="/projects/$pbase"
+      fi
+      proj_targets+=("$ptarget")
+    done
+    local -A seen_targets=()
+    for ((i = 0; i < ${#proj_src[@]}; i++)); do
+      ps="$(realpath -m "${proj_src[$i]}")"
+      ptarget="${proj_targets[$i]}"
+      if [[ -n "${seen_targets[$ptarget]+x}" ]]; then
+        echo "[hermes-box] project mount conflict: '$ps' and '${seen_targets[$ptarget]}' both target $ptarget" >&2
+        return 1
+      fi
+      seen_targets[$ptarget]="$ps"
+      mkdir -p "$ps"
+      vols+=("-v" "$ps:$ptarget:rw")
+      safe_roots+=("$ptarget")
+    done
+  fi
+
+  # -------------------------------------------------------------------------
   # Environment: write-safety sandbox, user overrides. The uid/gid story:
   # rootless podman runs with --userns=keep-id:uid=10000,gid=10000 so the
   # image's built-in hermes user (uid 10000, see the Dockerfile useradd)
@@ -597,4 +679,196 @@ hermes-box() {
   fi
 
   return "$run_rc"
+}
+
+###############################################################################
+# h — hermes baremetal
+#
+# Launch the host `hermes` CLI directly (no container), but with the exact
+# same directories the config file declares for hermes-box. HERMES_HOME is
+# the config's state_dir; the knowledge subfolders (skills, cron, ...) and
+# files (SOUL.md) are symlinked into it, mirroring the bind mounts hermes-box
+# sets up — that's how hermes, which expects one HERMES_HOME, reaches the
+# "mixed" knowledge dir without a container.
+#
+# Usage:
+#   h [OPTIONS] [--] [HERMES_ARGS...]
+#
+# Options:
+#   -c, --config FILE   hermes-box.yml to read (same file hermes-box uses)
+#   -s, --state DIR     override the state dir (default: from config)
+#   -k, --knowledge DIR override the knowledge dir (default: from config)
+#       --debug         print what h is about to run
+#   -h, --help          show this help
+#
+# Everything after the options (or after --) is passed straight to hermes.
+# The knowledge copy is authoritative: any real dir/file already in the state
+# dir under a linked name is removed and replaced with a symlink (a one-time
+# reconciliation for stale copies from pre-symlink runs).
+###############################################################################
+h() {
+  local config_file="${HERMES_CONFIG:-${HERMES_BOX_CONFIG:-$hermes_box_config_file}}"
+  local config_given=0
+  local -a scan=("$@")
+  local i
+  for ((i = 0; i < ${#scan[@]}; i++)); do
+    case "${scan[i]}" in
+      --) break ;;
+      -c | --config)
+        if ((i + 1 < ${#scan[@]})); then
+          config_file="${scan[i + 1]}"
+          config_given=1
+          ((i++))
+        fi
+        ;;
+      -*) : ;;
+      *) break ;;
+    esac
+  done
+  if ((config_given)) && [[ ! -e "$config_file" ]]; then
+    echo "[h] config file not found: $config_file" >&2
+    return 1
+  fi
+  hermes_box__load_config "$config_file" || return 1
+
+  local state_dir="${hermes_box_cfg_state_dir:-$hermes_box_state_dir}"
+  local knowledge_dir="${hermes_box_cfg_knowledge_dir:-$hermes_box_knowledge_dir}"
+  local -a knowledge_subdirs=("${hermes_box_cfg_subdirs[@]}")
+  if ((${#knowledge_subdirs[@]} == 0)); then
+    knowledge_subdirs=("${hermes_box_knowledge_subdirs[@]}")
+  fi
+  local -a knowledge_files=("${hermes_box_cfg_files[@]}")
+  if ((${#knowledge_files[@]} == 0)); then
+    knowledge_files=("${hermes_box_knowledge_files[@]}")
+  fi
+  local -a rw_mounts=("${hermes_box_cfg_rw[@]}")
+  local -a proj_src=("${hermes_box_cfg_projects_src[@]}")
+
+  local debug=0
+  local -a cmd=()
+  local arg=""
+  while (($# > 0)); do
+    arg="$1"
+    shift
+    case "$arg" in
+      --)
+        cmd+=("$@")
+        break
+        ;;
+      -c | --config)
+        if (($# == 0)); then echo "[h] $arg needs a FILE" >&2; return 1; fi
+        shift
+        ;;
+      -s | --state)
+        if (($# == 0)); then echo "[h] $arg needs a DIR" >&2; return 1; fi
+        state_dir="$1"
+        shift
+        ;;
+      -k | --knowledge)
+        if (($# == 0)); then echo "[h] $arg needs a DIR" >&2; return 1; fi
+        knowledge_dir="$1"
+        shift
+        ;;
+      --debug)
+        debug=1
+        ;;
+      -h | --help)
+        sed -n '/^# h — hermes baremetal/,/^# The symlinks are created/p' "$DOTFILES/bash/helpers/hermes.sh" |
+          sed 's/^# \{0,1\}//' | sed '/^$/d'
+        return 0
+        ;;
+      -*)
+        echo "[h] unknown option: $arg" >&2
+        return 1
+        ;;
+      *)
+        cmd=("$arg" "$@")
+        break
+        ;;
+    esac
+  done
+
+  # Env overrides (canonical names), same precedence as hermes-box.
+  if [[ -n "${HERMES_STATE_DIR:-}" ]]; then
+    state_dir="$HERMES_STATE_DIR"
+  elif [[ -n "${HERMES_BOX_STATE_DIR:-}" ]]; then
+    state_dir="$HERMES_BOX_STATE_DIR"
+  fi
+  if [[ -n "${HERMES_KNOWLEDGE_DIR:-}" ]]; then
+    knowledge_dir="$HERMES_KNOWLEDGE_DIR"
+  elif [[ -n "${HERMES_BOX_KNOWLEDGE:-}" ]]; then
+    knowledge_dir="$HERMES_BOX_KNOWLEDGE"
+  fi
+
+  local hermes_bin="${HERMES_BIN:-}"
+  if [[ -z "$hermes_bin" ]]; then
+    hermes_bin="$(command -v hermes)" || {
+      echo "[h] hermes not found on PATH (install it or set HERMES_BIN)" >&2
+      return 1
+    }
+  fi
+
+  state_dir="$(realpath -m "$state_dir")"
+  knowledge_dir="$(realpath -m "$knowledge_dir")"
+  mkdir -p "$state_dir"
+
+  # Symlink knowledge subfolders/files into the state dir (the baremetal
+  # equivalent of hermes-box's bind mounts). The knowledge copy is
+  # authoritative: any real dir/file already in the state dir is removed and
+  # replaced with a symlink, so baremetal hermes reads and writes the exact
+  # same folders the container mounts.
+  local sub kf link
+  for sub in "${knowledge_subdirs[@]}"; do
+    mkdir -p "$knowledge_dir/$sub"
+    link="$state_dir/$sub"
+    if [[ -L "$link" ]]; then
+      [[ "$(readlink "$link")" == "$knowledge_dir/$sub" ]] || ln -sfn "$knowledge_dir/$sub" "$link"
+    elif [[ -e "$link" ]]; then
+      echo "[h] replacing stale $link with a link to knowledge/$sub (knowledge is authoritative)" >&2
+      rm -rf "$link"
+      ln -s "$knowledge_dir/$sub" "$link"
+    else
+      ln -s "$knowledge_dir/$sub" "$link"
+    fi
+  done
+  for kf in "${knowledge_files[@]}"; do
+    if [[ ! -f "$knowledge_dir/$kf" ]]; then
+      echo "[h] warning: knowledge file '$knowledge_dir/$kf' not found, skipping" >&2
+      continue
+    fi
+    link="$state_dir/$kf"
+    if [[ -L "$link" ]]; then
+      [[ "$(readlink "$link")" == "$knowledge_dir/$kf" ]] || ln -sfn "$knowledge_dir/$kf" "$link"
+    elif [[ -e "$link" ]]; then
+      echo "[h] replacing stale $link with a link to knowledge/$kf (knowledge is authoritative)" >&2
+      rm -f "$link"
+      ln -s "$knowledge_dir/$kf" "$link"
+    else
+      ln -s "$knowledge_dir/$kf" "$link"
+    fi
+  done
+
+  # Write-safe roots on the host: state, knowledge, rw mounts and projects.
+  local -a safe=("$state_dir" "$knowledge_dir")
+  local p
+  for p in "${rw_mounts[@]}"; do
+    safe+=("$(realpath -m "$p")")
+  done
+  for p in "${proj_src[@]}"; do
+    safe+=("$(realpath -m "$p")")
+  done
+  local safe_joined
+  safe_joined="$(IFS=:; echo "${safe[*]}")"
+
+  if ((debug == 1)); then
+    printf '[h] HERMES_HOME=%s\n' "$state_dir" >&2
+    printf '[h] HERMES_WRITE_SAFE_ROOT=%s\n' "$safe_joined" >&2
+    printf '[h] exec ' >&2
+    printf '%q ' "$hermes_bin" "${cmd[@]}" >&2
+    printf '\n' >&2
+  fi
+
+  export HERMES_HOME="$state_dir"
+  export HERMES_WRITE_SAFE_ROOT="$safe_joined"
+  exec "$hermes_bin" "${cmd[@]}"
 }
