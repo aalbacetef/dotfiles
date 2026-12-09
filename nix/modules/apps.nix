@@ -27,6 +27,7 @@
     neovim
     obsidian
     octaveFull
+    pcsx2
     ranger
   ];
 
