@@ -16,7 +16,9 @@
  *   eu-egress status        proxy reachability + egress IP, direct vs proxied
  *   eu-egress sync          (re)generate the "<App> (EU)" desktop entries
  *   eu-egress <app> [...]   launch a configured app through the proxy
- *   eu-egress run <cmd...>  run any command through the proxy
+ *   eu-egress run <cmd...>  run any command through the proxy.
+ *                           Does not run an app's `before` hook, so it
+ *                           cannot move a helper the command attaches to.
  */
 
 import {
@@ -47,6 +49,19 @@ type AppEntry = {
    * <app>` keeps working either way.
    */
   menu?: boolean;
+  /**
+   * Command run through the proxy before the app itself. Use it when
+   * the process that actually dials out is not the window (Hermes
+   * Desktop attaches to a host gateway).
+   */
+  before?: string;
+  /**
+   * Substring of a live process command line. `before` runs only when
+   * such a process is up and does not already have this proxy. No
+   * match means the launch itself will start that process and inherit
+   * the proxy, so `before` is skipped.
+   */
+  whenUnproxied?: string;
 };
 
 type EgressConfig = {
@@ -152,7 +167,19 @@ function loadConfig(): EgressConfig {
       ? entry.args.map((value) => String(value))
       : undefined;
     const menu = typeof entry.menu === "boolean" ? entry.menu : undefined;
-    apps[name] = { desktop, command, args, menu };
+    const before =
+      typeof entry.before === "string" && entry.before.trim().length > 0
+        ? entry.before.trim()
+        : undefined;
+    const whenUnproxiedRaw = entry["when-unproxied"];
+    const whenUnproxied =
+      typeof whenUnproxiedRaw === "string" && whenUnproxiedRaw.trim().length > 0
+        ? whenUnproxiedRaw.trim()
+        : undefined;
+    if (whenUnproxied && !before) {
+      fail(`[apps.${name}] when-unproxied requires before`);
+    }
+    apps[name] = { desktop, command, args, menu, before, whenUnproxied };
   }
 
   return { proxy: { url, noProxy }, apps };
@@ -344,6 +371,12 @@ function commandList(config: EgressConfig): number {
     } else {
       console.log(`${name.padEnd(16)} command:${app.command}`);
     }
+    if (app.before) {
+      const gate = app.whenUnproxied
+        ? `when "${app.whenUnproxied}" is up without the proxy (${proxyOwnerState(config, app.whenUnproxied)})`
+        : "always";
+      console.log(`${"".padEnd(16)} before:${app.before}  (${gate})`);
+    }
   }
   return 0;
 }
@@ -441,7 +474,78 @@ function commandLaunch(
     const known = Object.keys(config.apps).sort().join(", ") || "(none)";
     fail(`unknown app "${appName}". Configured: ${known}`);
   }
+  if (app.before && shouldRunBefore(config, app)) {
+    const prep = splitExec(app.before);
+    console.error(
+      `eu-egress: ${appName}: running through the proxy first: ${prep.join(" ")}`,
+    );
+    const code = spawnProxied(config, prep);
+    if (code !== 0) return code;
+  }
   return spawnProxied(config, appCommand(appName, app, extra));
+}
+
+/**
+ * A window launched with the proxy still attaches to a helper that was
+ * started earlier, on the direct path. `before` exists to restart that
+ * helper. Skip it when the helper is absent (the launch inherits the
+ * proxy) or already on this proxy (a second click must not interrupt it).
+ */
+function shouldRunBefore(config: EgressConfig, app: AppEntry): boolean {
+  if (!app.whenUnproxied) return true;
+  return proxyOwnerState(config, app.whenUnproxied) === "direct";
+}
+
+function proxyOwnerState(
+  config: EgressConfig,
+  needle: string,
+): "absent" | "proxied" | "direct" {
+  let saw = false;
+  let unproxied = false;
+  for (const pid of readdirSync("/proc")) {
+    if (!/^\d+$/.test(pid) || pid === String(process.pid)) continue;
+    if (!cmdlineIncludes(pid, needle)) continue;
+    saw = true;
+    if (!processHasProxy(pid, config.proxy.url)) unproxied = true;
+  }
+  if (!saw) return "absent";
+  return unproxied ? "direct" : "proxied";
+}
+
+function cmdlineIncludes(pid: string, needle: string): boolean {
+  try {
+    const raw = readFileSync(`/proc/${pid}/cmdline`, "utf8").replaceAll(
+      "\0",
+      " ",
+    );
+    return raw.includes(needle);
+  } catch {
+    return false;
+  }
+}
+
+function processHasProxy(pid: string, proxyUrl: string): boolean {
+  let raw: string;
+  try {
+    raw = readFileSync(`/proc/${pid}/environ`).toString();
+  } catch {
+    return false;
+  }
+  for (const entry of raw.split("\0")) {
+    const eq = entry.indexOf("=");
+    if (eq === -1) continue;
+    const key = entry.slice(0, eq);
+    if (
+      key !== "HTTPS_PROXY" &&
+      key !== "https_proxy" &&
+      key !== "HTTP_PROXY" &&
+      key !== "http_proxy"
+    ) {
+      continue;
+    }
+    if (entry.slice(eq + 1) === proxyUrl) return true;
+  }
+  return false;
 }
 
 function spawnProxied(config: EgressConfig, cmd: string[]): number {

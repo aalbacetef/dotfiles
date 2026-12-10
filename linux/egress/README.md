@@ -40,6 +40,9 @@ Edit `config.toml` (the symlinked file, so the change lives here):
 desktop = "thunderbird.desktop"   # stdout: eu-egress <name>; menu entry unless menu = false
 # or
 command = "some-cli --flag"       # shell: eu-egress <name> [args...]
+# optional, when the process that dials out is not the window:
+before = "some-helper restart"
+when-unproxied = "helper run"    # run before only if that process is up without the proxy
 ```
 
 Then:
@@ -58,6 +61,15 @@ eu-egress status    # proxy reachable? direct vs proxied egress IP
 
 A process only inherits the proxy if it is *started* through this tool — a
 running app cannot be switched. Quit it and relaunch from `eu-egress`.
+
+`eu-egress run <cmd>` is the same rule and nothing more: it proxies that
+command, not a helper the command attaches to. Hermes Desktop is the case
+that bites. Provider calls (including xAI OAuth) are made by the host
+`gateway run` process. `eu-egress run hermes desktop` puts the proxy on the
+window, the window attaches to the gateway that is already up, and the
+region block stays. `eu-egress hermes` restarts that gateway through the
+proxy first, then opens the window. A live turn is interrupted; a gateway
+already on this proxy is left alone.
 
 ## Why the desktop twin
 

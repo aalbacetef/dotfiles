@@ -16,8 +16,13 @@
 #                             The Exec= is re-read at launch time, so
 #                             package/AppImage updates keep working.
 #   command = "binary args"   shell only: `eu-egress <name> [args...]`
+#   before = "cmd ..."        run this through the proxy before the app.
+#   when-unproxied = "needle"  run `before` only when a live process whose
+#                             command line contains needle is up without
+#                             this proxy. Absent needle: always run before.
 #
-# `eu-egress run <cmd...>` proxies any command that is not listed.
+# `eu-egress run <cmd...>` proxies only that command. It does not run
+# `before`, so it cannot move a helper the app attaches to.
 
 [proxy]
 # tinyproxy on the VPN droplet's tailnet address.
@@ -36,3 +41,19 @@ menu = false
 # The same provider calls from a shell:
 #   eu-egress opencode run "hello"
 command = "opencode"
+
+[apps.hermes]
+# Menu: "Hermes (EU)". Terminal: eu-egress hermes
+#
+# The window does not make provider calls. It attaches to a host
+# `gateway run` that outlives it. `eu-egress run hermes desktop` sets
+# the proxy on the window only, so a gateway started earlier stays on
+# the direct path and a region block (xAI 403) stays too.
+#
+# On launch, if that gateway is up without this proxy, restart it
+# through the proxy first. -y: a menu click has no terminal to confirm,
+# so a live turn is interrupted. A gateway already on this proxy is
+# left alone. No gateway yet: the window's own start inherits the proxy.
+desktop = "com.nousresearch.hermes.desktop"
+before = "hermes gateway restart -y --detach"
+when-unproxied = "gateway run"
