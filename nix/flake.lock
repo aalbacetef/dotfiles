@@ -176,6 +176,22 @@
         "type": "github"
       }
     },
+    "pinnedDarwinX86Version": {
+      "locked": {
+        "lastModified": 1796777380,
+        "narHash": "sha256-IJiUyEuwZh6DTXK54PyLCJYoXtFnxfOB0fOO6Pt6tiY=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "a98cb21adce95802b099d29d8bcf863c14ebec9f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-26.05-darwin",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "pinnedLutrisVersion": {
       "locked": {
         "lastModified": 1777425547,
@@ -267,6 +283,7 @@
         "nixpkgs": "nixpkgs",
         "pinnedBWVersion": "pinnedBWVersion",
         "pinnedDXVersion": "pinnedDXVersion",
+        "pinnedDarwinX86Version": "pinnedDarwinX86Version",
         "pinnedLutrisVersion": "pinnedLutrisVersion",
         "pinnedMinioVersion": "pinnedMinioVersion",
         "pinnedRacketVersion": "pinnedRacketVersion",

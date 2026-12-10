@@ -52,6 +52,7 @@ Declarative package setup via `nix profile install` (single-user, no home-manage
 - Overlays per system: `x86_64-linux`, `x86_64-darwin`, `aarch64-darwin` (work Mac).
 - Linux overlays wrap GUI binaries with `nixGL` (alacritty, kitty, zed-editor, obsidian, niri) and alias `podman` as `docker`.
 - Darwin overlays pin specific nixpkgs revisions for racket, solana-cli, bitwarden-cli, dotenvx; `noopOverlayARMDarwin` stubs packages that break the ARM Mac build (mangayomi, vlc, thc-hydra).
+- `x86_64-darwin` is built from `pinnedDarwinX86Version` (`nixpkgs-26.05-darwin`) instead of the `nixpkgs` input: nixpkgs 26.11 dropped that platform and importing it throws. Bump that input only to a newer `*-darwin` branch.
 - Cross-cutting overlays: `securePnpmShadow` (re-points CVE-flagged `pnpm_10_34_0` to the `pnpm_10` alias) and `ytDlpBun` (yt-dlp runs on bun).
 - Package sets are composed from `modules/`: `apps.nix`, `langs.nix`, `essentials.nix`, `linux.nix`, `darwin.nix`, `work.nix`.
 - `nix/Dockerfile` builds a throwaway image that installs the flake (`--impure`); `nix/config/` holds the nix.conf and nixpkgs config used both locally and in CI.

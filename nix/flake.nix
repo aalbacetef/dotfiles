@@ -39,6 +39,11 @@
     ## minio-client was dropped from unstable (abandoned upstream), pin the
     ## last revision that still had it.
     pinnedMinioVersion.url = github:NixOS/nixpkgs/3d4b61b07786480f01be030632f9935ece068d8b;
+    ## nixpkgs 26.11 dropped x86_64-darwin outright (evaluation throws), and the
+    ## old Intel Mac still uses this flake. Keep that system on the last branch
+    ## that supports it; only bump to a newer *-darwin branch, never to
+    ## nixpkgs-unstable.
+    pinnedDarwinX86Version.url = github:NixOS/nixpkgs/nixpkgs-26.05-darwin;
   };
 
   outputs = { 
@@ -51,6 +56,7 @@
     pinnedDXVersion,
     pinnedLutrisVersion,
     pinnedMinioVersion,
+    pinnedDarwinX86Version,
     rust-overlay,
     stellar-cli,
   ... }:
@@ -276,7 +282,10 @@
         ];
       };
 
-      pkgsFor = system: import nixpkgs {
+      ## `nixpkgsSrc` is a parameter because x86_64-darwin cannot use
+      ## nixpkgs-unstable any more (see pinnedDarwinX86Version above); every
+      ## other system gets the flake's plain `nixpkgs` input.
+      pkgsFor = nixpkgsSrc: system: import nixpkgsSrc {
         inherit system;
         overlays = (overlay_settings."${system}" or [ ]) ++ [
           securePnpmShadow
@@ -287,9 +296,9 @@
         ];
       };
 
-      pkgsLinux = pkgsFor "x86_64-linux";
-      pkgsDarwinX86 = pkgsFor "x86_64-darwin";
-      pkgsDarwinArm = pkgsFor "aarch64-darwin";
+      pkgsLinux = pkgsFor nixpkgs "x86_64-linux";
+      pkgsDarwinX86 = pkgsFor pinnedDarwinX86Version "x86_64-darwin";
+      pkgsDarwinArm = pkgsFor nixpkgs "aarch64-darwin";
 
       workPkgs = sysPkgs: (
         import ./modules/work.nix { 
