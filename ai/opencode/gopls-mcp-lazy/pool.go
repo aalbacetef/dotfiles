@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -60,18 +61,37 @@ func NewPool(max int, idle time.Duration, goplsPath string) *Pool {
 
 func defaultOpener(goplsPath string) opener {
 	return func(ctx context.Context, root string) (toolSession, error) {
-		if goplsPath == "" {
-			return nil, fmt.Errorf("gopls not found on PATH")
+		cmd, err := goplsCommand(goplsPath, root)
+		if err != nil {
+			return nil, err
 		}
-		cmd := exec.Command(goplsPath, "mcp")
-		cmd.Dir = root
 		client := mcp.NewClient(&mcp.Implementation{Name: "gopls-mcp-lazy", Version: "0.2.0"}, nil)
 		sess, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
 		if err != nil {
-			return nil, fmt.Errorf("start gopls mcp: %w", err)
+			return nil, fmt.Errorf("start gopls mcp (%s): %w", cmd.Path, err)
 		}
 		return sess, nil
 	}
+}
+
+// goplsCommand resolves gopls (PATH, then pinned install locations) and, when
+// the MCP environment has no go toolchain, puts the directory of go on PATH.
+// gopls shells out to go; finding gopls alone is not enough.
+func goplsCommand(goplsPath, root string) (*exec.Cmd, error) {
+	bin, err := ResolveGopls(goplsPath)
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(bin, "mcp")
+	cmd.Dir = root
+	if _, err := exec.LookPath("go"); err != nil {
+		goBin, gerr := findGo(bin)
+		if gerr != nil {
+			return nil, gerr
+		}
+		cmd.Env = prependPath(filepath.Dir(goBin))
+	}
+	return cmd, nil
 }
 
 func (p *Pool) Live() int {

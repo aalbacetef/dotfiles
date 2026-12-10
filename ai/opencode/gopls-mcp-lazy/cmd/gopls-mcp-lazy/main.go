@@ -48,10 +48,17 @@ func run(logger *slog.Logger) error {
 
 func optionsFromEnv() (lazy.Options, error) {
 	opts := lazy.Options{
-		GoplsPath: os.Getenv("GOPLS"),
 		Idle:      90 * time.Second,
 		Max:       1,
 		DaemonTTL: 2 * time.Minute,
+	}
+	explicit := os.Getenv("GOPLS")
+	path, err := lazy.ResolveGopls(explicit)
+	if explicit != "" && err != nil {
+		return opts, err
+	}
+	if err == nil {
+		opts.GoplsPath = path
 	}
 	if v := os.Getenv("GOPLS_MCP_IDLE"); v != "" {
 		d, err := time.ParseDuration(v)

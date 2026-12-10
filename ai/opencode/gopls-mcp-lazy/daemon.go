@@ -91,6 +91,15 @@ func RunDaemon(opts Options) error {
 	defer func() { _ = ln.Close() }()
 	defer func() { _ = os.Remove(sock) }()
 
+	if opts.GoplsPath == "" {
+		p, err := ResolveGopls("")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "gopls-mcp-lazy: %v\n", err)
+		} else {
+			opts.GoplsPath = p
+		}
+	}
+	fmt.Fprintf(os.Stderr, "gopls-mcp-lazy: gopls=%s\n", opts.GoplsPath)
 	pool := NewPool(opts.Max, opts.Idle, opts.GoplsPath)
 	defer func() { _ = pool.Close() }()
 
@@ -138,7 +147,12 @@ func EnsureDaemon(bin string, opts Options) (*rpc.Client, error) {
 	if bin == "" {
 		bin = os.Args[0]
 	}
-	if err := startDaemon(bin, sock); err != nil {
+	if opts.GoplsPath == "" {
+		if p, err := ResolveGopls(""); err == nil {
+			opts.GoplsPath = p
+		}
+	}
+	if err := startDaemon(bin, sock, opts.GoplsPath); err != nil {
 		return nil, err
 	}
 	deadline := time.Now().Add(5 * time.Second)
@@ -151,7 +165,16 @@ func EnsureDaemon(bin string, opts Options) (*rpc.Client, error) {
 	return nil, fmt.Errorf("daemon did not start at %s", sock)
 }
 
-func startDaemon(bin, sock string) error {
+func daemonEnv(base []string, sock, goplsPath string) []string {
+	env := append([]string{}, base...)
+	env = append(env, "GOPLS_MCP_SOCK="+sock)
+	if goplsPath != "" {
+		env = append(env, "GOPLS="+goplsPath)
+	}
+	return env
+}
+
+func startDaemon(bin, sock, goplsPath string) error {
 	if err := os.MkdirAll(filepath.Dir(sock), 0o700); err != nil {
 		return err
 	}
@@ -176,7 +199,7 @@ func startDaemon(bin, sock string) error {
 	}
 	defer func() { _ = logf.Close() }()
 	cmd := exec.Command(bin, "-daemon")
-	cmd.Env = append(os.Environ(), "GOPLS_MCP_SOCK="+sock)
+	cmd.Env = daemonEnv(os.Environ(), sock, goplsPath)
 	cmd.Stdout = logf
 	cmd.Stderr = logf
 	cmd.Stdin = nil

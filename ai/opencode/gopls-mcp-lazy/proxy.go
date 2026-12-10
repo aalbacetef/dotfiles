@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -36,7 +35,9 @@ func New(opts Options) *Proxy {
 		opts.CWD, _ = os.Getwd()
 	}
 	if opts.GoplsPath == "" {
-		opts.GoplsPath, _ = exec.LookPath("gopls")
+		// Best effort. A miss stays empty so a non-Go directory still answers
+		// without gopls; the opener reports the search when a module is opened.
+		opts.GoplsPath, _ = ResolveGopls("")
 	}
 	if opts.Idle == 0 {
 		opts.Idle = 90 * time.Second
