@@ -20,8 +20,8 @@
     rust-overlay.url = "github:oxalica/rust-overlay";
 
     ## the stellar/soroban CLI (`stellar` + `soroban` binaries) is not in
-    ## nixpkgs — only stellar-core is. Upstream ships its own flake that
-    ## builds it, so consume that; the revision is pinned by flake.lock.
+    ## nixpkgs — only stellar-core is. Consume upstream's source and build it
+    ## in the overlay below; the revision is pinned by flake.lock.
     ## The ref must be spelled out: the repo has a stale branch literally
     ## named `HEAD`, and a bare github:stellar/stellar-cli resolves to it
     ## (2025-09-15) instead of main. Bump via `nix flake update stellar-cli`.
@@ -130,18 +130,23 @@
       ## The stellar/soroban CLI (`stellar` + `soroban` binaries) is not in
       ## nixpkgs — only stellar-core is. Upstream ships a flake, but its
       ## packages.default does not build: its cargoLock.outputHashes is empty
-      ## while the v30 Cargo.lock has a git dependency (clap-markdown). So we
-      ## build it here from the upstream source instead — the `stellar-cli`
-      ## input above, revision pinned by flake.lock — using a single vendored
-      ## cargoHash, which covers git dependencies too. On darwin nothing extra
-      ## is needed for frameworks: stdenv carries the unified apple-sdk.
+      ## while Cargo.lock has a git dependency (clap-markdown). Build from the
+      ## pinned source here, using upstream's lockfile directly: registry crates
+      ## carry their own checksums, so only the git dependency needs an output
+      ## hash. On darwin no extra frameworks are needed: stdenv carries the
+      ## unified apple-sdk.
       stellarCli = final: prev: {
         stellar-cli = final.rustPlatform.buildRustPackage {
           pname = "stellar-cli";
           ## no version baked in: tracks whatever flake.lock pins (short rev)
           version = stellar-cli.shortRev or "dev";
           src = stellar-cli;
-          cargoHash = "sha256-MQlWKXgtVpcFbD7yYbWJvSV/YeVe5FewfjvGfXjY0Io=";
+          cargoLock = {
+            lockFile = "${stellar-cli}/Cargo.lock";
+            outputHashes = {
+              "clap-markdown-0.1.5" = "sha256-K13zRm/srGhc/jTMH8C53pGtD88jcrpl8ApaacaEfD4=";
+            };
+          };
 
           ## the crate does env!("GIT_REVISION") at compile time; upstream's
           ## flake passed self.rev here. Use the input's rev (lock-derived).
@@ -154,10 +159,10 @@
           ## vendored DWARF sources eagerly (older GCC/clang don't, which is why
           ## upstream never noticed), so the bins fail to link. Define the one
           ## missing function — body from the equally-trimmed Unix/Path.inc — in
-          ## the vendored Path.cpp. (fetchCargoVendor vendors with an empty
+          ## the vendored Path.cpp. (importCargoLock vendors with an empty
           ## per-file checksum map, so patched vendored files are fine as-is.)
           postPatch = ''
-            wasmOptSys="$cargoDepsCopy/source-registry-0/wasm-opt-sys-0.116.0"
+            wasmOptSys="$cargoDepsCopy/wasm-opt-sys-0.116.0"
             cat >> "$wasmOptSys/binaryen/third_party/llvm-project/Path.cpp" <<'EOF'
 
             #include <dirent.h>
