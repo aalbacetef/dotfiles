@@ -74,6 +74,7 @@
     ## solana dev environment
     anchor
     solana-cli
+    surfpool
 
     ## stellar dev environment
     stellar-cli
@@ -104,6 +105,8 @@
     llama-swap
     koboldcpp
     sillytavern
+    hindsight-api-slim
+    hindsight-cli
   ];
 
   multimediaAndStreaming = with sysPkgs; [
